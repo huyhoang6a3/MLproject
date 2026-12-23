@@ -4,3 +4,4 @@
 *.jpeg binary
 *.joblib binary
 *.npz binary
+*.docx binary

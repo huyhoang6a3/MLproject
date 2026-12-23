@@ -70,6 +70,7 @@ None.
   - Supports curated CROHME `test` samples (`data/custom_test/manifest.json`), PNG/JPG/BMP image uploads, classifier selection (`Best Model (RBF SVM)` or any of the 4 classical models), Predicted End-to-End vs Oracle Structure mode toggle, 8 inspection tabs (Original, Preprocessing, Segmentation & Grouping, Symbol Overlay & Table, 2D ExpressionTree & Ambiguity Log, LaTeX & GT Comparison, SymPy Symbolic Analysis with interactive variable selection, Stage Timings), and `@st.cache_resource` model caching.
 - **Wave 4 — Code Documentation, Bugfix Log & GitHub Packaging**:
   - Plain-text Vietnamese technical documentation in `docs/CODE_EXPLANATION.txt` and `docs/code_explanation/` (`01`–`06`), with all `#` comments and docstrings cleanly stripped from all 34 `.py` files under `src/`, `app/`, and `tests/`.
+  - Comprehensive Vietnamese academic report in `docs/ACADEMIC_REPORT_GROUP3_HMER.docx` grounded in verified Level 1/2/3 metrics, 9 embedded figures, and verified IEEE citations (`[1]`–`[14]`, including Alpaydin 2010, Murphy 2012, and Goodfellow et al. 2016).
   - Real-issue engineering log in `docs/BUGFIX_LOG.txt` and packaging/push guide in `docs/GITHUB_PACKAGING_GUIDE.txt`.
   - GitHub-ready packaging & CI: cleaned `requirements.txt`, `pyproject.toml`, `.gitignore`, `.gitattributes`, `LICENSE` (MIT + CROHME 2023 CC BY-NC-SA 3.0 / HASYv2 ODbL v1.0 attributions), `models/.gitkeep`, `.github/workflows/ci.yml`, and 100% repo-relative Markdown links across `README.md`, `PROJECT_STATUS.md`, and `results/error_analysis_report.md`.
 
