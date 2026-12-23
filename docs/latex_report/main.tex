@@ -1,0 +1,396 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{cite}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{RGB}{27,54,93}
+\definecolor{subblue}{RGB}{43,76,126}
+\graphicspath{{../../results/figures/}{figures/}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\textit{Nhóm 3 --- Nhận dạng Biểu thức Toán học Viết tay bằng Học máy Cổ điển}}
+\fancyfoot[C]{\small Báo cáo Học thuật Dự án HMER (Classical ML) \quad|\quad Trang \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.2pt}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{1.0cm}
+{\large\bfseries\color{subblue} BÁO CÁO HỌC THUẬT DỰ ÁN MÔN HỌC: HỌC MÁY (MACHINE LEARNING)\par}
+\vspace{2.2cm}
+{\LARGE\bfseries\color{navy} NHẬN DẠNG BIỂU THỨC TOÁN HỌC VIẾT TAY\\ BẰNG CÁC THUẬT TOÁN HỌC MÁY CỔ ĐIỂN\par}
+\vspace{0.7cm}
+{\large\itshape Handwritten Mathematical Expression Recognition Using Classical Machine Learning\par}
+\vspace{2.2cm}
+
+\begin{tabular}{@{}>{\bfseries\color{navy}}p{4.6cm} p{10.4cm}@{}}
+Nhóm thực hiện: & Nhóm 3 (Group 3) \\
+\addlinespace[6pt]
+Phạm vi phương pháp: & Thị giác máy tính cổ điển + 4 mô hình Classical ML + Phân tích cây cấu trúc 2D + SymPy (không dùng Deep Learning) \\
+\addlinespace[6pt]
+Nguồn dữ liệu: & CROHME 2023 (3.727 ảnh biểu thức) và HASYv2 (tổng 33.952 ảnh ký hiệu $32 \times 32$ trên 51 lớp hoạt động) \\
+\addlinespace[6pt]
+Mã nguồn GitHub: & \url{https://github.com/huyhoang6a3/MLproject} \\
+\addlinespace[6pt]
+Ngày hoàn thiện: & Tháng 12 / 2026 \\
+\end{tabular}
+
+\vfill
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\newpage
+\pagenumbering{arabic}
+
+\begin{abstract}
+Bài toán Nhận dạng Biểu thức Toán học Viết tay (Handwritten Mathematical Expression Recognition --- HMER) đòi hỏi đồng thời hai năng lực: phân loại chính xác từng ký hiệu toán học viết tay nhiều biến thiên và tái tạo đúng cấu trúc không gian hai chiều (2D) của biểu thức như phân số, chỉ số trên/dưới, căn thức, tích phân và tổng xích-ma \cite{zanibbi2012}. Trong khuôn khổ học phần Học máy, dự án của Nhóm 3 thiết kế, cài đặt và đánh giá một hệ thống HMER hoàn chỉnh thuần túy bằng Học máy cổ điển (Classical Machine Learning), tuyệt đối không sử dụng các kiến trúc Học sâu (CNN, RNN, Transformer) \cite{alpaydin2010,murphy2012,goodfellow2016}.
+
+Hệ thống kết hợp quy trình tiền xử lý ảnh thích nghi (Otsu và Adaptive Gaussian Thresholding \cite{otsu1979}, làm mảnh khung xương Zhang--Suen \cite{zhang1984}), phân đoạn 8-liên thông kèm luật gom nhóm ký tự đứt nét ($=$, $\neq$, $\div$, $\le$, $\ge$, $i$) có cơ chế bảo vệ không gom nhầm ruột căn thức \texttt{\textbackslash sqrt}, bộ trích xuất đặc trưng 390 chiều (HOG 324 chiều \cite{dalal2005} + Zoning $8 \times 8$ 64 chiều + Tight Aspect Ratio 1 chiều + Euler Number 1 chiều \cite{vanderwalt2014}), bộ phân loại Classical ML, bộ phân tích cây cấu trúc 2D đệ quy, trình sinh mã LaTeX và động cơ tính toán ký hiệu SymPy \cite{meurer2017}. Dữ liệu huấn luyện và kiểm thử sử dụng bộ gộp từ CROHME 2023 \cite{xie2023crohme} và HASYv2 \cite{thoma2017hasyv2} gồm 33.952 ảnh ký hiệu $32 \times 32$ thuộc 51 lớp hoạt động (loại trừ tường minh lớp \texttt{38\_ln} do có 0 mẫu gốc) và 3.727 ảnh biểu thức, được phân tách nghiêm ngặt theo mã người viết (0 giao thoa giữa train/val/test).
+
+Thực nghiệm đối chứng 4 mô hình qua kiểm chứng chéo 5-fold theo nhóm người viết (\texttt{AugmentedStratifiedGroupKFold}, tăng cường dữ liệu chỉ trong fold huấn luyện) cho thấy SVM nhân RBF + PCA (180 thành phần, chiến lược đa lớp One-vs-One) đạt kết quả cao nhất trên tập Test chưa chạm (4.449 ký hiệu): Accuracy = 92,63\% và Macro F1 = 0,9019 (vượt Logistic Regression 0,8520, k-NN 0,8495 và Decision Tree 0,6252). Trên tập 171 biểu thức Test CROHME đủ điều kiện (\texttt{all\_in\_label\_set == 1}), đường dẫn Oracle (nhãn và hộp bao chuẩn) đạt ExpRate = 85,96\% (147/171), trong khi đường dẫn End-to-End hoàn chỉnh đạt Symbol Recognition Rate = 84,19\%, ExpRate chuẩn hóa = 38,01\% (41,94\% trên 155 biểu thức không chạm nét, 0,00\% trên 16 biểu thức chạm nét), LaTeX hợp lệ = 96,49\% và SymPy tính toán thành công = 84,21\% với độ trễ trung bình 45,62 ms/biểu thức.
+
+\medskip
+\noindent\textbf{Từ khóa:} Nhận dạng biểu thức toán học viết tay (HMER); Học máy cổ điển; SVM nhân RBF; HOG; Cây biểu thức 2D; LaTeX; SymPy; Chống rò rỉ dữ liệu.
+\end{abstract}
+
+\section{Giới thiệu bài toán và Mục tiêu nghiên cứu}
+
+\subsection{Đặt vấn đề và tính cấp thiết}
+Khác với bài toán nhận dạng văn bản thông thường (OCR) vốn chỉ sắp xếp ký tự theo trình tự một chiều từ trái sang phải, biểu thức toán học có cấu trúc phân cấp hai chiều (2D) phức tạp: vị trí tương đối giữa các ký hiệu (trên, dưới, chỉ số mũ, chỉ số dưới, bao hàm bên trong dấu căn, tử số và mẫu số qua gạch phân số) quyết định trực tiếp ngữ nghĩa toán học \cite{zanibbi2012}. Bên cạnh đó, chữ viết tay tự do tạo ra nhiều biến thiên về độ dày nét, độ nghiêng, ký tự viết rời thành nhiều thành phần liên thông (như $=$, $i$, $\div$, $\le$, $\ge$) hoặc các ký tự chạm nét vào nhau trên giấy scan \cite{xie2023crohme}.
+
+Trong bối cảnh các mô hình Học sâu đầu-cuối (end-to-end Deep Learning) đòi hỏi tập dữ liệu cực lớn và chi phí tính toán cao để học ngầm đồng thời cả đặc trưng thị giác lẫn ngữ pháp 2D \cite{goodfellow2016}, việc xây dựng một hệ thống HMER dựa trên Học máy cổ điển mang lại giá trị học thuật rõ nét: cho phép tách bạch, kiểm chứng và diễn giải tường minh từng mắt xích từ tiền xử lý ảnh, kỹ nghệ đặc trưng (feature engineering), phân lớp tuyến tính/phi tuyến đến phân tích cấu trúc hình học 2D \cite{alpaydin2010,murphy2012,zanibbi2012}.
+
+\subsection{Mục tiêu và phạm vi hệ thống}
+\begin{itemize}
+\item Xây dựng pipeline dữ liệu tái lập và chống rò rỉ hoàn toàn theo người viết trên bộ dữ liệu CROHME 2023 \cite{xie2023crohme} và HASYv2 \cite{thoma2017hasyv2} (51 lớp ký hiệu hoạt động, loại trừ trung thực lớp \texttt{38\_ln} có 0 mẫu).
+\item Thiết kế mô-đun xử lý ảnh, trích xuất 8-connected components, gom nhóm ký tự đứt nét hình học và chuẩn hóa kích thước $32 \times 32$ đồng nhất giữa huấn luyện và suy luận.
+\item Trích xuất và chuẩn hóa vector đặc trưng thủ công 390 chiều gồm HOG \cite{dalal2005}, Zoning $8 \times 8$, Tight Aspect Ratio và Euler Number \cite{vanderwalt2014}.
+\item Huấn luyện, tối ưu siêu tham số qua 5-fold \texttt{StratifiedGroupKFold} và so sánh công bằng 4 thuật toán Classical ML: Logistic Regression (Softmax), k-NN, Decision Tree và SVM nhân RBF \cite{alpaydin2010,murphy2012,cortes1995}.
+\item Phát triển bộ tái tạo cây biểu thức 2D đệ quy (Expression Tree), gỡ nhập nhằng theo ngữ cảnh, sinh mã LaTeX hợp lệ và tích hợp tính toán ký hiệu an toàn qua SymPy \cite{meurer2017}.
+\item Đánh giá độc lập ở 3 cấp độ (Level 1 Symbol, Level 2 Segmentation \& Oracle Structure, Level 3 End-to-End), kèm ứng dụng minh họa Streamlit và bộ kiểm thử tự động.
+\end{itemize}
+
+\section{Cơ sở lý thuyết và Phương pháp luận}
+
+\subsection{Tổng quan bài toán Nhận dạng Biểu thức Toán học Viết tay (HMER)}
+Theo khảo sát kinh điển của Zanibbi và Blostein \cite{zanibbi2012}, một hệ thống nhận dạng biểu thức toán học gồm ba bài toán con liên kết chặt chẽ: (1) phân đoạn ký hiệu (symbol segmentation) nhằm tách các nét/thành phần mực thành các đơn vị ký hiệu ứng viên; (2) phân loại ký hiệu (symbol classification) để gán nhãn toán học kèm độ tin cậy; và (3) phân tích cấu trúc (structural analysis) để suy ra cây quan hệ không gian 2D (như Symbol Layout Tree hoặc Operator Tree). Độ chính xác biểu thức toàn cục (ExpRate) chịu ràng buộc theo hiệu ứng nhân chuỗi sai số của cả ba giai đoạn \cite{zanibbi2012}.
+
+\subsection{Tiền xử lý ảnh và Trích xuất đặc trưng thị giác cổ điển}
+Để chuẩn hóa ảnh biểu thức scan có thể nhiễu hạt hoặc ánh sáng không đều, hệ thống sử dụng phương pháp phân ngưỡng Otsu (1979) nhằm tìm ngưỡng tối ưu cực đại hóa phương sai giữa hai lớp nền và mực \cite{otsu1979}, kết hợp phân ngưỡng thích nghi Gaussian khi phương sai nền lớn. Trước khi thu phóng về $32 \times 32$, ảnh mặt nạ được làm mảnh khung xương về độ dày 1 pixel theo thuật toán Zhang--Suen (1984) bảo toàn tính liên thông tôpô của nét \cite{zhang1984}, rồi giãn nở đối xứng để tái tạo độ dày đồng nhất khoảng 2,2 px tương thích với HASYv2 \cite{thoma2017hasyv2}.
+
+Từ ảnh nhị phân chuẩn hóa $32 \times 32$, hệ thống trích xuất vector đặc trưng $x \in \mathbb{R}^{390}$ kết hợp bốn nhóm đặc trưng bổ trợ lẫn nhau:
+\begin{enumerate}
+\item \textbf{HOG (324 chiều) \cite{dalal2005}:} Chia ảnh thành các ô $8 \times 8$ pixel, tính histogram 9 hướng gradient và chuẩn hóa theo khối L2-Hys kích thước $2 \times 2$ ô ($3 \times 3 \times 4 \times 9 = 324$ chiều), giúp nắm bắt hướng nét thẳng, nét cong và góc giao nhau.
+\item \textbf{Zoning (64 chiều) \cite{zanibbi2012}:} Chia ảnh $32 \times 32$ thành lưới $8 \times 8$ vùng (mỗi vùng $4 \times 4$ pixel) và tính mật độ điểm ảnh mực trong từng ô, bảo toàn phân bố không gian thô của nét viết.
+\item \textbf{Tight Aspect Ratio (1 chiều):} Tính tỷ lệ khung hình trên khung bao khít của các pixel mực (thay vì khung đệm $32 \times 32$ luôn cho tỷ lệ $1{,}0$):
+\begin{equation}
+\text{AspectRatio} = \frac{w_{\text{fg}}}{\max(h_{\text{fg}}, 1)},
+\end{equation}
+giúp phân biệt rõ nét ngang ($-$) với nét dọc ($1$, $|$, $($).
+\item \textbf{Euler Number (1 chiều) \cite{vanderwalt2014}:} Đặc trưng bất biến tôpô tính qua \texttt{scikit-image}:
+\begin{equation}
+\chi = C_8 - H_4,
+\end{equation}
+với $C_8$ là số thành phần 8-liên thông và $H_4$ là số lỗ kín 4-liên thông, tách biệt hiệu quả nhóm ký hiệu không lỗ ($1, 7, x$: $\chi \ge 1$), 1 lỗ ($0, 6, 9$: $\chi = 0$) và 2 lỗ ($8$: $\chi = -1$).
+\end{enumerate}
+
+\subsection{Các thuật toán Học máy Cổ điển và Giảm chiều dữ liệu}
+Dựa trên nền tảng lý thuyết học máy xác suất và phân biệt trong các giáo trình cốt lõi của khóa học \cite{alpaydin2010,murphy2012,goodfellow2016}, bốn mô hình phân lớp được nghiên cứu và đối chứng:
+
+\textbf{Logistic Regression đa lớp (Softmax + L2):} Mô hình tuyến tính tổng quát cho $K = 51$ lớp, ánh xạ vector đặc trưng $x \in \mathbb{R}^d$ (sau chuẩn hóa z-score) sang phân phối xác suất hậu nghiệm thông qua hàm Softmax \cite{alpaydin2010,murphy2012}:
+\begin{equation}
+P(y = k \mid x) = \frac{\exp(w_k^\top x + b_k)}{\sum_{j=1}^{K} \exp(w_j^\top x + b_j)}.
+\end{equation}
+Hàm mất mát cross-entropy kết hợp điều chuẩn L2 (trọng số lớp cân bằng \texttt{class\_weight='balanced'} để xử lý mất cân bằng dữ liệu) với hệ số nghịch đảo $C$ kiểm soát đánh đổi độ lệch--phương sai \cite{alpaydin2010,murphy2012}.
+
+\textbf{k-Nearest Neighbors (k-NN + PCA):} Phân lớp phi tham số dự đoán nhãn dựa trên $k$ láng giềng gần nhất trong không gian giảm chiều PCA (bảo toàn phương sai chính và giảm nhiễu chiều cao \cite{alpaydin2010,goodfellow2016}). Khoảng cách Euclidean và khoảng cách Cosine kết hợp trọng số nghịch đảo khoảng cách được so sánh qua kiểm chứng chéo \cite{alpaydin2010,murphy2012}.
+
+\textbf{Decision Tree (CART):} Mô hình phân hoạch không gian đặc trưng theo trục tọa độ một cách đệ quy dựa trên độ lợi thông tin (Entropy) hoặc chỉ số Gini, kèm cắt tỉa chi phí độ phức tạp (Cost-Complexity Pruning \texttt{ccp\_alpha}) và giới hạn độ sâu nhằm chống quá khớp \cite{alpaydin2010,murphy2012}.
+
+\textbf{Support Vector Machine với nhân RBF (SVM-RBF):} Tìm siêu phẳng lề cực đại trong không gian Hilbert sinh bởi nhân hàm cơ sở xuyên tâm (Radial Basis Function) \cite{alpaydin2010,cortes1995}:
+\begin{equation}
+K(x_i, x_j) = \exp\left(-\gamma \|x_i - x_j\|^2\right).
+\end{equation}
+Đối với bài toán $K = 51$ lớp, chiến lược đa lớp One-vs-One (OvO) huấn luyện $K(K-1)/2 = 1.275$ bộ phân tách nhị phân trong \texttt{scikit-learn} \cite{pedregosa2011}, giúp giảm chi phí bậc hai trên mỗi bộ phân loại so với One-vs-Rest và xử lý tốt ranh giới phi tuyến của các cặp ký hiệu dễ nhầm. Xác suất hậu nghiệm phục vụ gỡ nhập nhằng cấu trúc được ước lượng qua hiệu chuẩn sigmoid của Platt \cite{platt1999}.
+
+\subsection{Tổng quát hóa, Chống rò rỉ dữ liệu và So sánh với Học sâu}
+Theo Goodfellow et al. \cite{goodfellow2016} và Murphy \cite{murphy2012}, năng lực tổng quát hóa thực tế chỉ đo được khi tập đánh giá hoàn toàn độc lập với tập huấn luyện cả về mẫu lẫn cấu trúc nhóm ẩn. Trong bài toán chữ viết tay, nếu cùng một người viết xuất hiện ở cả fold huấn luyện và fold kiểm tra, mô hình có thể ghi nhớ nét chữ cá nhân thay vì học hình thái tổng quát của ký hiệu \cite{xie2023crohme}. Vì vậy, hệ thống buộc phải áp dụng chuẩn hóa z-score (\texttt{StandardScaler}), giảm chiều PCA và tăng cường dữ liệu hoàn toàn bên trong \texttt{Pipeline} của từng fold huấn luyện (\texttt{StratifiedGroupKFold} theo mã người viết) \cite{goodfellow2016,pedregosa2011}. So với các mạng CNN hoặc bộ giải mã Học sâu \cite{goodfellow2016}, kiến trúc Classical ML của dự án đạt tốc độ suy luận CPU rất nhanh và tính minh bạch cao ở từng khâu, dù chịu giới hạn tự nhiên ở khâu tách các ký tự chạm nét dính liền.
+
+\section{Dữ liệu và Thiết kế thực nghiệm chống rò rỉ}
+
+\subsection{Nguồn dữ liệu và từ điển 51 lớp hoạt động}
+Dự án sử dụng bộ dữ liệu đã tiền hợp nhất tại \texttt{dataset/dataset\_nhom3\_v1} (được giữ nguyên trạng đọc-chỉ), kết hợp hai nguồn công khai có trích dẫn và giấy phép rõ ràng:
+\begin{enumerate}
+\item \textbf{CROHME 2023 \cite{xie2023crohme}} (giấy phép CC BY-NC-SA 3.0): cung cấp 3.727 ảnh biểu thức viết tay trên giấy scan, chuỗi LaTeX chuẩn, hộp bao từng ký hiệu và 30.289 ảnh ký hiệu cô lập $32 \times 32$ (37.314 hộp bao ký hiệu, trong đó 1.050 ký hiệu chạm nét \texttt{touching = 1}).
+\item \textbf{HASYv2 \cite{thoma2017hasyv2}} (giấy phép ODbL v1.0): bổ sung 3.663 ảnh ký hiệu cô lập $32 \times 32$ (giới hạn tối đa 20 mẫu mỗi người viết/lớp) nhằm bù đắp cho các ký hiệu hiếm hoặc vắng mặt trong CROHME như $\omega$, $\partial$, $\nabla$, $\div$.
+\end{enumerate}
+Trong 52 lớp định nghĩa tại \texttt{classes.csv} (chữ số 0--9, biến Latin, chữ cái Hy Lạp, toán tử, ký hiệu giải tích, hàm sin/cos/lim và dấu ngoặc), lớp \texttt{38\_ln} ($\ln$) có 0 mẫu ở cả CROHME 2023 lẫn HASYv2. Tuân thủ nguyên tắc trung thực khoa học (không ngụy tạo dữ liệu), lớp \texttt{38\_ln} được loại trừ tường minh khỏi từ điển huấn luyện, giữ lại đúng 51 lớp hoạt động (\texttt{class\_id} 0--37, 39--51).
+
+\begin{table}[H]
+\centering
+\caption{Thống kê phân chia dữ liệu theo người viết trên tập Symbols và Expressions (0 giao thoa)}
+\label{tab:dataset_splits}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Thành phần dữ liệu} & \textbf{Train} & \textbf{Val} & \textbf{Test} & \textbf{Tổng cộng} & \textbf{Giao thoa người viết} \\
+\midrule
+Ảnh ký hiệu $32 \times 32$ (51 lớp) & 24.078 & 5.425 & 4.449 & 33.952 & 0 \\
+\quad --- Từ CROHME 2023 & 21.307 & 5.189 & 3.793 & 30.289 & 0 \\
+\quad --- Từ HASYv2 & 2.771 & 236 & 656 & 3.663 & 0 \\
+Số người viết (Symbols) & 395 & 50 & 84 & 529 & 0 \\
+Ảnh biểu thức CROHME & 2.640 & 600 & 487 & 3.727 & 0 \\
+\quad --- Đủ nhãn 51 lớp (\texttt{all\_in\_label\_set = 1}) & 934 & 193 & 171 & 1.298 & 0 \\
+\quad --- Đủ nhãn \& Không chạm nét & 874 & 178 & 155 & 1.207 & 0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Phân tích mất cân bằng lớp và Tăng cường dữ liệu trong fold}
+Tập dữ liệu có độ mất cân bằng lớn với tỷ lệ $74{,}95\times$ giữa lớp nhiều nhất (\texttt{24\_minus}: 3.298 mẫu) và lớp ít nhất (\texttt{35\_lim}: 44 mẫu tổng / 27 mẫu train). Có 14 lớp có dưới 140 mẫu train và một số lớp chỉ xuất hiện ở một nguồn duy nhất (CROHME-only: $t$, $=$, $\lim$, $\sin$, $\cos$, $($, $)$; HASYv2-only: $\omega$, $\partial$, $\nabla$). Để cải thiện độ nhạy trên các lớp thiểu số mà không làm rò rỉ sang tập kiểm chứng, hàm \texttt{generate\_augmented\_minority\_pool} chỉ áp dụng các biến đổi nhẹ bảo toàn nhận dạng (xoay $\pm 6^\circ$, dịch $\pm 2$ px, co giãn $[0{,}92;\,1{,}08]$, co/giãn nét nhẹ) trên các lớp có $< 140$ mẫu train ($+716$ mẫu tăng cường), gắn chặt chỉ số \texttt{parent\_train\_idx} và \texttt{writer\_id} gốc. Lớp \texttt{AugmentedStratifiedGroupKFold} đảm bảo mọi mẫu tăng cường chỉ được đưa vào fold huấn luyện nếu mẫu gốc của chúng nằm trong fold đó; mọi fold kiểm chứng CV, tập Val và tập Test luôn 100\% là ảnh gốc nguyên bản từ các người viết chưa từng xuất hiện.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{class_distribution.png}
+\caption{Phân bố số lượng mẫu theo 51 lớp hoạt động giữa CROHME 2023 và HASYv2 (lớp \texttt{38\_ln} có 0 mẫu bị loại trừ).}
+\label{fig:class_dist}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{symbol_samples_grid.png}
+\caption{Lưới mẫu ảnh ký hiệu chuẩn hóa $32 \times 32$ (mực đen 0 trên nền trắng 255) đại diện cho từ điển 51 lớp.}
+\label{fig:samples_grid}
+\end{figure}
+
+\section{Kiến trúc hệ thống và Phương pháp cài đặt}
+
+\subsection{Tiền xử lý ảnh, Phân đoạn và Gom nhóm ký tự đứt nét}
+Mô-đun \texttt{src/preprocessing/} chuẩn hóa đầu vào qua ba bước tuần tự:
+\begin{itemize}
+\item \textbf{Tiền xử lý (\texttt{image\_processor.py}):} Chuyển đổi đa kênh sang ảnh xám, tự động đảo cực tính nếu nền tối hơn chữ, khử nhiễu Gaussian ($\sigma = 0{,}5$) và phân ngưỡng theo Otsu + độ lệch trung vị ($\min(\text{threshold\_otsu}, \text{median} - 25)$) cho ảnh scan sạch hoặc Gaussian Adaptive Thresholding cho ảnh bóng đổ/ánh sáng không đều.
+\item \textbf{Phân đoạn (\texttt{segmentation.py}):} Trích xuất thành phần 8-liên thông, loại bỏ nhiễu viền biên scan (\texttt{border\_margin = 2}) và hạt nhiễu diện tích nhỏ (\texttt{min\_area = 6}), trả về hộp bao $(x, y, w, h)$.
+\item \textbf{Gom nhóm hình học (\texttt{component\_grouping.py}):} Áp dụng 5 quy tắc hình học phân cấp để hợp nhất các mảnh rời thuộc cùng một ký hiệu: \texttt{div\_symbol} ($\div$), \texttt{equal\_sign} ($=$) và \texttt{neq\_symbol} ($\neq$), \texttt{inequality\_bar} ($\le, \ge$), \texttt{i\_dot} ($i$), và \texttt{broken\_stroke} (khoảng cách pixel $\le 3{,}0$ px). Hàm \texttt{\_is\_enclosing\_container} chủ động chặn việc gom nhầm các ký hiệu nằm dưới mái ngang của dấu căn \texttt{\textbackslash sqrt}. Mỗi \texttt{SymbolRegion} sau khi gom được chuẩn hóa qua \texttt{normalize\_symbol\_to\_32x32} mô phỏng chính xác quy trình \texttt{norm32()} gốc (độ tương đồng cosine vector đặc trưng giữa ảnh cắt từ biểu thức và ảnh dataset trên 141 cặp Val đạt trung bình 0,9517).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{preprocessing_demo.png}
+\caption{Minh họa quy trình tiền xử lý ảnh: ảnh xám gốc, ảnh nhị phân hóa làm sạch nền và ảnh khung xương Zhang--Suen \cite{zhang1984}.}
+\label{fig:preproc_demo}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{grouping_demo.png}
+\caption{Minh họa kết quả tách thành phần liên thông và gom nhóm hình học trên biểu thức CROHME tập Val.}
+\label{fig:grouping_demo}
+\end{figure}
+
+\subsection{Trích xuất đặc trưng 390 chiều và Huấn luyện 4 mô hình Classical ML}
+Lớp \texttt{SymbolFeatureExtractor} (kế thừa \texttt{BaseEstimator}, \texttt{TransformerMixin} của \texttt{scikit-learn} \cite{pedregosa2011}) tính động số chiều đặc trưng từ cấu hình thực tế (mặc định: HOG 324 + Zoning 64 + Tight Aspect Ratio 1 + Euler Number 1 = 390 chiều, kiểu \texttt{float64}, 0 giá trị NaN/Inf). Trên 1.000 mẫu Val, tỷ lệ khung hình chặt đạt trung bình 6,4391 với dấu $-$ so với 0,3571 với chữ số $1$, khẳng định hiệu quả phân tách nét ngang/dọc.
+
+Bốn mô hình được tối ưu siêu tham số qua \texttt{GridSearchCV} (5-fold \texttt{AugmentedStratifiedGroupKFold}, \texttt{scoring='f1\_macro'}) trên \texttt{Pipeline} khép kín \texttt{StandardScaler} (+ \texttt{PCA} cho k-NN và SVM) chỉ trên tập Train:
+\begin{itemize}
+\item \textbf{Logistic Regression:} \texttt{solver='lbfgs'}, \texttt{max\_iter=1000}, \texttt{class\_weight='balanced'}, dò $C \in \{0{,}1;\, 1{,}0;\, 5{,}0\}$.
+\item \textbf{k-NN:} PCA \texttt{n\_components} $\in \{80, 140, 200\}$, $k \in \{3, 5, 7\}$, \texttt{metric} $\in \{\text{euclidean}, \text{cosine}\}$, \texttt{weights='distance'}.
+\item \textbf{Decision Tree:} \texttt{criterion} $\in \{\text{gini}, \text{entropy}\}$, \texttt{max\_depth} $\in \{18, 28, \text{None}\}$, \texttt{min\_samples\_split} $\in \{2, 5\}$, \texttt{min\_samples\_leaf} $\in \{1, 3\}$, \texttt{ccp\_alpha} $\in \{0{,}0;\, 0{,}0005\}$, \texttt{class\_weight='balanced'}.
+\item \textbf{SVM nhân RBF:} PCA \texttt{n\_components} $\in \{120, 180\}$, $C \in \{2{,}0;\, 5{,}0;\, 10{,}0\}$, $\gamma \in \{\text{scale},\, 0{,}005\}$, \texttt{decision\_function\_shape='ovo'}, \texttt{class\_weight='balanced'}. Sau khi chọn siêu tham số tối ưu, mô hình được huấn luyện lại với \texttt{probability=True} \cite{platt1999}.
+\end{itemize}
+Tại bước suy luận biểu thức (\texttt{SymbolPredictor}), hệ thống bổ sung bộ dò hợp nhất chuỗi chữ cái hàm lượng giác/giới hạn ($\sin$, $\cos$, $\lim$) với ngưỡng tin cậy \texttt{merge\_min\_confidence = 0.60} được hiệu chỉnh hoàn toàn trên tập Val (nâng số ca nhận dạng đúng $\sin/\cos/\lim$ trên mẫu Val từ 4/24 lên 8/24 với 0/25 ca ghép nhầm).
+
+\subsection{Tái tạo cây cấu trúc 2D, Sinh LaTeX và Động cơ SymPy}
+Mô-đun \texttt{SpatialAnalyzer} chuyển đổi danh sách \texttt{SymbolPrediction} thành cây phân cấp \texttt{ExprNode} (\texttt{SymbolNode}, \texttt{SequenceNode}, \texttt{FractionNode}, \texttt{SuperscriptNode}, \texttt{SubscriptNode}, \texttt{SubSupNode}, \texttt{SquareRootNode}, \texttt{IntegralNode}, \texttt{SummationNode}, \texttt{LimitNode}, \texttt{GroupNode}, \texttt{MatrixNode}) qua ba giai đoạn:
+\begin{enumerate}
+\item \textbf{Gỡ nhập nhằng ngữ cảnh:} Sử dụng độ tin cậy top-1, top-$k$ và ngữ cảnh hình học để xử lý 4 cặp hay nhầm: $\partial \leftrightarrow 2$, $\sum \leftrightarrow E$, $\times \leftrightarrow x$, và $\int \leftrightarrow f$ mà không ghi đè các dự đoán có độ tin cậy cao.
+\item \textbf{Thu gọn cấu trúc lồng nhau:} Tách dấu ngoặc cặp/ma trận nhiều hàng, phân biệt gạch phân số $-$ (yêu cầu đồng thời có tử số phía trên và mẫu số phía dưới trong dải hoành độ) với dấu trừ hai ngôi, tách biểu thức dưới dấu căn \texttt{\textbackslash sqrt}, và xử lý đệ quy từng vùng con.
+\item \textbf{Phân tích dãy ngang và chỉ số:} Gắn cận trên/dưới cho $\int$, $\sum$, $\lim$ và phát hiện chỉ số trên/dưới dựa trên đường cơ sở trung vị và độ lệch tung độ.
+\end{enumerate}
+Tiếp theo, \texttt{latex\_generator.py} sinh chuỗi LaTeX có ngoặc nhọn chuẩn hóa, kiểm tra cân bằng ngoặc và tên lệnh hợp lệ. Cuối cùng, \texttt{SymPyEngine} \cite{meurer2017} phân tích chuỗi LaTeX bằng bộ phân tích \texttt{antlr4} (kèm bộ chuyển đổi cấu trúc an toàn cho ma trận, tuyệt đối không dùng \texttt{eval()}), đồng thời trả về trạng thái tách biệt cho 6 khâu: \texttt{latex\_parse\_ok}, \texttt{expr\_conversion\_ok}, \texttt{simplification}, \texttt{differentiation}, \texttt{integration} và \texttt{solving}.
+
+\section{Kết quả thực nghiệm đa cấp độ}
+
+\subsection{Cấp độ 1 --- Phân loại ký hiệu cô lập trên tập Test chưa chạm (4.449 mẫu)}
+Bảng~\ref{tab:level1_models} tổng hợp kết quả của cả 4 thuật toán theo đúng chính sách lựa chọn mô hình bằng CV + Val Macro F1 trước khi mở tập Test. Kết quả khẳng định sự vượt trội của SVM nhân RBF + PCA (180 chiều): đạt Test Accuracy = 92,63\% và Test Macro F1 = 0,9019, bỏ xa Logistic Regression (0,8520), k-NN (0,8495) và Decision Tree (0,6252). Decision Tree bị quá khớp mạnh trên không gian đặc trưng dày 390 chiều do các ranh giới chia trục tọa độ kém hiệu quả với vector HOG liên tục, trong khi SVM RBF tận dụng được ranh giới phi tuyến trong không gian con PCA.
+
+\begin{table}[H]
+\centering
+\caption{So sánh hiệu năng 4 mô hình Classical ML trên 5-fold CV, Val và tập Test chưa chạm (4.449 mẫu)}
+\label{tab:level1_models}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Siêu tham số tối ưu} & \textbf{CV Macro F1} & \textbf{Val Acc / F1} & \textbf{Test Acc} & \textbf{Test Macro P} & \textbf{Test Macro R} & \textbf{Test Macro F1} & \textbf{Train} & \textbf{1 mẫu} \\
+\midrule
+\textbf{SVM (RBF + PCA) (Best)} & $C=5{,}0$, $\gamma=0{,}005$, pca$=180$ & 0,8900 ($\pm 0{,}0168$) & 0,9336 / 0,9283 & \textbf{0,9263} & \textbf{0,9114} & \textbf{0,8968} & \textbf{0,9019} & 481,6s & 2,358 ms \\
+Logistic Regression & $C=0{,}1$ & 0,8257 ($\pm 0{,}0140$) & 0,8994 / 0,8519 & 0,8797 & 0,8269 & 0,8945 & 0,8520 & 321,8s & 0,210 ms \\
+k-NN (PCA) & cosine, $k=3$, distance, pca$=200$ & 0,8283 ($\pm 0{,}0131$) & 0,9060 / 0,8713 & 0,8842 & 0,8652 & 0,8439 & 0,8495 & 188,1s & 24,220 ms \\
+Decision Tree & entropy, \texttt{max\_depth}$=18$ & 0,5896 ($\pm 0{,}0186$) & 0,7537 / 0,6329 & 0,7298 & 0,6324 & 0,6295 & 0,6252 & 251,7s & 0,206 ms \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Phân tích chi tiết 4 cặp ký hiệu khó của mô hình SVM RBF trên 4.449 mẫu Test}
+\label{tab:hard_pairs}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Cặp dễ nhầm (A vs B)} & \textbf{Đúng lớp A} & \textbf{Đúng lớp B} & \textbf{A $\rightarrow$ B} & \textbf{B $\rightarrow$ A} & \textbf{Nhầm lẫn chéo} \\
+\midrule
+$\partial$ vs $2$ & 22/23 & 348/363 & 0 (0,00\%) & 0 (0,00\%) & 0 (0,00\%) \\
+$\sum$ vs $E$ & 31/32 & 7/9 & 0 (0,00\%) & 1 (11,11\%) & 1 (2,44\%) \\
+$\times$ vs $x$ & 36/49 & 241/263 & 10 (20,41\%) & 14 (5,32\%) & 24 (7,69\%) \\
+$\int$ vs $f$ & 39/40 & 43/54 & 0 (0,00\%) & 1 (1,85\%) & 1 (1,06\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{model_comparison_bar.png}
+\caption{So sánh Accuracy, Macro F1, Precision và Recall của 4 mô hình Classical ML trên tập Test (4.449 mẫu).}
+\label{fig:model_comp}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{confusion_matrix_best.png}
+\caption{Ma trận nhầm lẫn chuẩn hóa $51 \times 51$ của mô hình tốt nhất (SVM RBF + PCA) trên tập Test.}
+\label{fig:cm_best}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{hard_pairs_confusion.png}
+\caption{Phân tích chi tiết tỷ lệ nhầm lẫn trên 4 cặp ký hiệu khó giữa 4 thuật toán.}
+\label{fig:hard_pairs}
+\end{figure}
+
+\subsection{Cấp độ 2 --- Đánh giá Phân đoạn/Gom nhóm và Tái tạo cấu trúc Oracle}
+Để tách bạch sai số thị giác khỏi sai số cấu trúc 2D, đánh giá Cấp độ 2 trên tập Test CROHME thực hiện song song hai đường dẫn độc lập. Trên tập phát triển Val (Phase 4, 193 biểu thức đủ điều kiện), đường dẫn Oracle đạt tỷ lệ khớp chính xác 90,67\% (175/193) và 100,00\% LaTeX hợp lệ. Bảng~\ref{tab:level2_seg} trình bày kết quả Path 1 trên tập Test.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả Path 1: Phân đoạn và gom nhóm ký tự trên tập Test CROHME}
+\label{tab:level2_seg}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+\textbf{Tập con Test CROHME} & \textbf{Số BT} & \textbf{GT Sym} & \textbf{Pred Reg} & \textbf{P@0.50} & \textbf{R@0.50} & \textbf{F1@0.50} & \textbf{F1@0.70} & \textbf{Mean IoU} & \textbf{Med IoU} \\
+\midrule
+\textbf{Tất cả Test (\texttt{all\_test})} & 487 & 4.665 & 4.970 & 0,8652 & 0,9218 & 0,8926 & 0,8635 & 0,8774 & 0,9514 \\
+Không chạm nét (\texttt{n\_touching=0}) & 426 & 3.826 & 4.148 & 0,8725 & 0,9459 & 0,9077 & 0,8809 & 0,8985 & 0,9525 \\
+Chạm nét (\texttt{n\_touching>0}) & 61 & 839 & 822 & 0,8285 & 0,8117 & 0,8200 & 0,7803 & 0,7813 & 0,9432 \\
+\textbf{Đủ điều kiện (\texttt{all\_in\_51=1})} & 171 & 1.189 & 1.271 & 0,8765 & 0,9369 & 0,9057 & 0,8837 & 0,8959 & 0,9557 \\
+Đủ điều kiện \& Không chạm & 155 & 1.035 & 1.115 & 0,8843 & 0,9527 & 0,9172 & 0,9005 & 0,9117 & 0,9574 \\
+Đủ điều kiện \& Chạm nét & 16 & 154 & 156 & 0,8205 & 0,8312 & 0,8258 & 0,7677 & 0,7898 & 0,9346 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Trên các ký hiệu đứt nét ($=$, $i$, $\div$, $\le$, $\ge$, $\neq$), thuật toán gom nhóm đạt độ chính xác 90,94\% (261/287 ở $\text{IoU} \ge 0{,}50$; riêng nhóm thực sự tách $\ge 2$ thành phần đạt 249/269 = 92,57\%). Cơ chế bảo vệ \texttt{\textbackslash sqrt} giữ tách biệt thành công 190/207 (91,79\%) ký hiệu bên trong dấu căn trên toàn bộ 487 biểu thức Test và 38/39 (97,44\%) trên 171 biểu thức đủ điều kiện.
+
+\subsection{Cấp độ 3 --- Đánh giá End-to-End và Đối chiếu với Oracle (171 biểu thức đủ điều kiện)}
+Trong 487 biểu thức Test CROHME, có đúng 171 biểu thức đủ điều kiện (\texttt{all\_in\_label\_set == 1}; 155 không chạm nét và 16 chạm nét), còn 316 biểu thức chứa ký hiệu ngoài từ điển (OOV) được tách riêng khỏi chuẩn chính. Bảng~\ref{tab:oracle_vs_e2e} và Bảng~\ref{tab:construct_breakdown} trình bày chi tiết kết quả đối chiếu giữa Path 2 (Oracle) và Path 3 (End-to-End).
+
+\begin{table}[H]
+\centering
+\caption{Đối chiếu Path 2 (Oracle) và Path 3 (End-to-End SVM RBF) trên 171 biểu thức Test đủ điều kiện}
+\label{tab:oracle_vs_e2e}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Chỉ số đánh giá (171 biểu thức Test)} & \textbf{Path 2: Oracle} & \textbf{Path 3: E2E (171)} & \textbf{E2E Không chạm (155)} & \textbf{E2E Chạm nét (16)} \\
+\midrule
+Symbol Recognition Rate ($\text{IoU} \ge 0{,}50$) & 100,00\% & 84,19\% (1.001/1.189) & 87,54\% (906/1.035) & 61,69\% (95/154) \\
+Matched Recall ($\text{IoU} \ge 0{,}50$) & 100,00\% & 93,69\% & 95,75\% & 79,87\% \\
+Conditional Symbol Accuracy & 100,00\% & 89,86\% & 91,42\% & 77,24\% \\
+\textbf{ExpRate (Khớp LaTeX chuẩn hóa)} & \textbf{85,96\% (147/171)} & \textbf{38,01\% (65/171)} & \textbf{41,94\% (65/155)} & \textbf{0,00\% (0/16)} \\
+Strict Raw LaTeX Match & 43,86\% (75/171) & 21,05\% (36/171) & 23,23\% & 0,00\% \\
+LaTeX Syntax Valid (\texttt{latex\_parse\_ok}) & 100,00\% (171/171) & 96,49\% (165/171) & 96,77\% & 93,75\% \\
+SymPy Expression Conversion & 99,42\% (170/171) & 89,47\% (153/171) & 89,68\% & 87,50\% \\
+SymPy Computation Success & 90,64\% (155/171) & 84,21\% (144/171) & 83,87\% & 87,50\% \\
+Độ trễ trung bình / biểu thức & --- & 45,62 ms & 44,19 ms & 59,48 ms \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Phân rã kết quả theo từng loại cấu trúc toán học trên 171 biểu thức Test đủ điều kiện}
+\label{tab:construct_breakdown}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Cấu trúc toán học} & \textbf{Số BT} & \textbf{Oracle ExpRate} & \textbf{E2E ExpRate} & \textbf{E2E LaTeX Valid} & \textbf{E2E SymPy Parse} \\
+\midrule
+Phân số (\texttt{\textbackslash frac}) & 52 & 84,62\% (44/52) & 42,31\% (22/52) & 98,08\% & 48/52 \\
+Chỉ số trên (\^{}) & 49 & 79,59\% (39/49) & 30,61\% (15/49) & 93,88\% & 41/49 \\
+Chỉ số dưới (\_) & 18 & 44,44\% (8/18) & 16,67\% (3/18) & 100,00\% & 18/18 \\
+Kết hợp chỉ số trên/dưới & 61 & 72,13\% (44/61) & 29,51\% (18/61) & 95,08\% & 53/61 \\
+Căn thức (\texttt{\textbackslash sqrt}) & 16 & 87,50\% (14/16) & 37,50\% (6/16) & 100,00\% & 14/16 \\
+Tích phân (\texttt{\textbackslash int}) & 6 & 83,33\% (5/6) & 16,67\% (1/6) & 100,00\% & 6/6 \\
+Tổng xích-ma (\texttt{\textbackslash sum}) & 1 & 0,00\% (0/1) & 0,00\% (0/1) & 100,00\% & 1/1 \\
+Nhóm ngoặc (\texttt{()}, \texttt{[]}, \texttt{| |}) & 38 & 84,21\% (32/38) & 23,68\% (9/38) & 97,37\% & 32/38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ngoài ra, phép chẩn đoán riêng trên 50 biểu thức OOV (\texttt{all\_in\_label\_set == 0}) cho thấy các ký hiệu thuộc từ điển vẫn đạt tỷ lệ nhận dạng 84,28\% (327/388), nhưng ExpRate bằng 0,00\% do ký hiệu ngoài từ điển không thể được sinh ra. Hình~\ref{fig:e2e_success} minh họa các trường hợp nhận dạng End-to-End thành công.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{e2e_success_examples.png}
+\caption{Một số biểu thức viết tay trên tập Test CROHME được hệ thống End-to-End nhận dạng chính xác.}
+\label{fig:e2e_success}
+\end{figure}
+
+\section{Phân tích lỗi, Giới hạn kỹ thuật và Chất lượng phần mềm}
+
+\subsection{Phân rã nguyên nhân lỗi End-to-End (106 ca sai trên 171 biểu thức)}
+Phân tích định lượng 106 ca không đạt khớp chính xác ở Path 3 (chi tiết tại \texttt{results/error\_analysis\_report.md}) chỉ ra bốn nhóm nguyên nhân:
+\begin{itemize}
+\item \textbf{48 biểu thức (45,3\% số ca lỗi) --- Sai lệch phân đoạn hoặc gom nhóm:} Biểu thức không chạm nét bị dư hoặc thiếu vùng ký tự do tách gãy nét chữ viết tay hoặc gom quá tay.
+\item \textbf{35 biểu thức (33,0\% số ca lỗi) --- Nhầm lẫn phân loại ký hiệu:} Phân đoạn khớp 1-1 hoàn toàn nhưng ít nhất một ảnh cắt $32 \times 32$ bị phân loại sai (phổ biến nhất: $1 \leftrightarrow ($, $z \leftrightarrow 2$, $\times \leftrightarrow x$).
+\item \textbf{15 biểu thức (14,2\% số ca lỗi) --- Chạm nét:} Toàn bộ các ca có chạm nét (\texttt{n\_touching > 0}), nơi nhãn thành phần 8-liên thông gộp hai ký tự dính nhau thành một thành phần duy nhất (ExpRate = 0/16).
+\item \textbf{8 biểu thức (7,5\% số ca lỗi) --- Cấu trúc 2D hoặc chuẩn hóa:} Phân đoạn và phân loại đúng 100\% nhưng quy tắc hình học 2D gắn sai chỉ số dưới cạnh các chữ cái có nét kéo dài như $y$, $f$, $d$, $i$ (tương ứng mức Oracle 85,96\%).
+\end{itemize}
+Đáng chú ý, trong 90 ca lỗi không chạm nét, có tới 70 ca (77,78\%) đã thành công ở đường dẫn Oracle, chứng minh nút thắt cổ chai lớn nhất nằm ở khâu phân đoạn/tách nét dính và phân loại đơn ký hiệu chứ không phải bộ tái tạo cây 2D. Hình~\ref{fig:e2e_errors} minh họa các dạng lỗi điển hình này.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{e2e_error_analysis.png}
+\caption{Minh họa các dạng lỗi điển hình trên tập Test: chạm nét, tách/gom ký tự, nhầm lẫn cặp ký hiệu gần giống và lỗi gán chỉ số.}
+\label{fig:e2e_errors}
+\end{figure}
+
+\subsection{Giới hạn kỹ thuật và Đảm bảo chất lượng phần mềm}
+\begin{enumerate}
+\item \textbf{Chạm nét (Touching characters):} Chưa có thuật toán tách nét dính dựa trên điểm cắt hình học (water-reservoir hoặc contour splitting) nên các biểu thức có ký tự chạm nhau không đạt ExpRate dương.
+\item \textbf{Độ phủ dữ liệu:} Lớp \texttt{38\_ln} ($\ln$) có 0 mẫu gốc và tập Test CROHME không chứa biểu thức ma trận thực tế (cấu trúc ma trận được kiểm chứng qua bài test hộp bao dựng chuẩn trong \texttt{tests/test\_end\_to\_end.py}).
+\item \textbf{Kiểm thử và Đóng gói:} Toàn bộ 6 tệp kiểm thử (\texttt{test\_data}, \texttt{test\_preprocessing\_features}, \texttt{test\_structure\_latex\_sympy}, \texttt{test\_models}, \texttt{test\_end\_to\_end}, \texttt{test\_streamlit\_app}) đạt 58/58 passed sau cả bước loại bỏ hoàn toàn comment/docstring sang bộ tài liệu văn bản \texttt{docs/CODE\_EXPLANATION.txt} và \texttt{docs/BUGFIX\_LOG.txt}. Dự án đóng gói chuẩn GitHub (87 tệp tracked, 3,25 MB trước bổ sung báo cáo) kèm quy trình CI tự động.
+\end{enumerate}
+
+\section{Kết luận và Hướng phát triển}
+Nhóm 3 đã hoàn thành đầy đủ hệ thống nhận dạng biểu thức toán học viết tay 2D thuần Học máy cổ điển, đáp ứng toàn bộ mục tiêu từ chuẩn hóa dữ liệu chống rò rỉ, trích xuất đặc trưng 390 chiều, đối chứng 4 mô hình Classical ML, tái tạo cây biểu thức 2D, sinh LaTeX, tính toán SymPy đến ứng dụng Streamlit và tài liệu học thuật. Mô hình SVM nhân RBF + PCA đạt Accuracy 92,63\% (Macro F1 = 0,9019) trên 4.449 ký hiệu Test độc lập; đường dẫn Oracle đạt 85,96\% ExpRate và hệ thống End-to-End đạt 38,01\% ExpRate (41,94\% trên biểu thức không chạm nét) với độ trễ 45,62 ms/biểu thức.
+
+Các hướng cải tiến trực tiếp trong tương lai gồm: (1) bổ sung thuật toán tách nét chạm dựa trên phân tích điểm lồi/lõm đường bao; (2) thu thập mẫu viết tay thật cho lớp $\ln$ và mở rộng từ điển sang các ký tự Latin còn thiếu ($a, b, e, k, p$); và (3) kết hợp mô hình xác suất ngôn ngữ toán học hoặc bộ giải mã học sâu dựa trên chú ý (Attention Encoder-Decoder) \cite{goodfellow2016,zanibbi2012} để đối sánh trực tiếp với đường cơ sở Classical ML này.
+
+\newpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -13,3 +13,13 @@ data/processed/symbol_features_cache.npz
 *.tmp
 .DS_Store
 Thumbs.db
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.synctex.gz
+*.toc
