@@ -1,0 +1,182 @@
+================================================================================
+NHÓM 04: CÂY BIỂU THỨC 2D, PHÂN TÍCH KHÔNG GIAN, SINH LATEX VÀ SYMPY
+Phạm vi:
+  - src/structure/__init__.py
+  - src/structure/expression_tree.py
+  - src/structure/spatial_analyzer.py
+  - src/structure/dev_validation.py
+  - src/latex/__init__.py
+  - src/latex/latex_generator.py
+  - src/symbolic/__init__.py
+  - src/symbolic/sympy_engine.py
+================================================================================
+
+--------------------------------------------------------------------------------
+1. FILE: src/structure/__init__.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Export 12 lớp nút cây biểu thức và lớp `SpatialAnalyzer`.
+  Docstring gốc: "2D spatial structure analysis and expression tree representation."
+
+--------------------------------------------------------------------------------
+2. FILE: src/structure/expression_tree.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Định nghĩa cấu trúc cây phân cấp đại diện cho biểu thức toán học 2D. Mỗi nút
+  hỗ trợ `to_dict()` (tuần tự hóa JSON an toàn) và `pretty_tree(indent)` (hiển thị
+  dạng cây thụt lề dễ đọc).
+  Docstring gốc: "Hierarchical expression tree data structures for 2D mathematical expressions."
+
+Kiểu & Hàm phụ:
+  - `BBox = tuple[float, float, float, float]` (`x, y, w, h`)
+  - `_serialize_bbox(bbox)`: chuyển `BBox | None` thành `list[float] | None`.
+  - `_indent_str(indent)`: trả về chuỗi khoảng trắng `"  " * indent`.
+
+Lớp cơ sở & 12 lớp nút con (`@dataclass`):
+  - `ExprNode`: lớp cơ sở (`node_type = "ExprNode"`), khai báo `to_dict()` và `pretty_tree(indent=0)`.
+  - `SymbolNode(label, bbox=None, confidence=1.0)` (`node_type="Symbol"`): nút lá chứa 1 ký hiệu.
+  - `SequenceNode(items)` (`node_type="Sequence"`): dãy ngang từ trái sang phải.
+  - `FractionNode(numerator, denominator, bar_bbox=None)` (`node_type="Fraction"`): phân số có tử số, mẫu số và bbox gạch ngang.
+  - `SuperscriptNode(base, superscript)` (`node_type="Superscript"`): chỉ số trên (lũy thừa).
+  - `SubscriptNode(base, subscript)` (`node_type="Subscript"`): chỉ số dưới.
+  - `SubSupNode(base, subscript=None, superscript=None)` (`node_type="SubSup"`): cơ số mang đồng thời cả chỉ số dưới và chỉ số trên.
+  - `SquareRootNode(radicand, index=None, radical_bbox=None)` (`node_type="SquareRoot"`): căn thức (bậc 2 hoặc bậc `index`).
+  - `IntegralNode(lower=None, upper=None, integrand=None, symbol_bbox=None)` (`node_type="Integral"`): tích phân.
+  - `SummationNode(lower=None, upper=None, body=None, symbol_bbox=None)` (`node_type="Summation"`): tổng sigma.
+  - `LimitNode(target=None, body=None, symbol_bbox=None)` (`node_type="Limit"`): giới hạn `\lim`.
+  - `GroupNode(left_delim, inner, right_delim)` (`node_type="Group"`): biểu thức trong dấu ngoặc `(...)`, `[...]`, `|...|`.
+  - `MatrixNode(rows, left_delim="[", right_delim="]")` (`node_type="Matrix"`): ma trận hoặc định thức 2D dạng lưới hàng x cột.
+
+--------------------------------------------------------------------------------
+3. FILE: src/structure/spatial_analyzer.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Bộ phân tích không gian 2D đệ quy chuyển tập ký tự nhận dạng + bounding box
+  thành cây `ExprNode`, đồng thời gỡ nhập nhằng dựa theo ngữ cảnh cho các cặp
+  ký tự hay nhầm lẫn.
+  Docstring gốc: "Recursive 2D spatial analyzer for handwritten mathematical expressions."
+
+Hằng số & Cấu trúc nội bộ:
+  - `_LABEL_ALIASES`: chuẩn hóa `\lt`, `\gt`, `\to`, `\sqrt{}`, `COMMA`.
+  - `_RELATION_LABELS`: `{"=", r"\neq", r"\leq", r"\geq", r"\rightarrow", "<", ">"}`.
+  - `_BINARY_OP_LABELS`: `{"+", "-", r"\times", r"\div", ",", "="} | _RELATION_LABELS`.
+  - `_DESCENDER_LABELS`: `{"y", "f", r"\beta", "p", "q", "g", "j"}` (có nét thò xuống -> điều chỉnh tâm dọc hiệu dụng `eff_cy = y0 + 0.34*h`).
+  - `_ASCENDER_LABELS`: `{"d", "t", r"\lambda"}` (nét vươn lên -> `eff_cy = y0 + 0.62*h`).
+  - `_MATCHING_DELIMS`: `{"(": ")", "[": "]", "|": "|"}`.
+  - `_AMBIGUITY_PAIRS`: ánh xạ 2 chiều cho 4 cặp nhập nhằng:
+    `\partial <-> 2`, `\sum <-> E`, `\times <-> x`, `\int <-> f`.
+  - `_extract_bbox_xywh(sym)`: hỗ trợ linh hoạt dict (`bbox`, `bbox_xywh`, `bbox_xyxy`, `x0/y0/x1/y1`) hoặc object có thuộc tính `bbox`/`bbox_xywh`.
+  - `_Item`: phần tử hình học nội bộ (có thể là ký tự đơn hoặc `<COMPOSITE>` đã thu gọn từ cấu trúc 2D; lưu `right_anchor` cho nhóm ngoặc để gán chỉ số chính xác).
+
+Lớp `SpatialAnalyzer`:
+  Tham số: `ambiguity_conf_threshold = 0.85` (chỉ xét sửa các ký tự có độ tin cậy < 0.85).
+
+  Giao diện công khai:
+    - `reconstruct(symbols) -> tuple[ExprNode, list[dict]]`: trả về `(tree, resolved_log)`.
+    - `analyze(symbols) -> dict`: trả về `expression_tree`, `spatial_metadata` (đếm số node, độ sâu tối đa, số phân số/phân số lồng/lũy thừa/căn/tích phân/tổng/lim/nhóm/ma trận, danh sách `detected_relations`) và `unresolved_or_ambiguous` (gồm mục `status="resolved"` và `status="ambiguous_unadjusted"`).
+
+  Gỡ nhập nhằng ngữ cảnh (`_resolve_ambiguities`):
+    Kiểm tra ngưỡng tin cậy và kiểm tra ứng viên thay thế trong `top_k` (nếu có `top_k`, ứng viên thay thế phải đạt >= 0.08):
+      1. `_disambiguate_sum_vs_E`: nếu có cận trên/dưới (`_has_vertical_limits`) -> `\sum`; nếu là `\sum` không cận nằm ngang hàng toán tử `+`, `-`, `=` và conf < 0.75 -> `E`.
+      2. `_disambiguate_int_vs_f`: nếu `f` không theo sau bởi `(` mà có cận hoặc dáng cao (`h/w >= 2.1`) kèm vi phân `dx/dy/...` -> `\int`; ngược lại `\int` theo sau bởi `(` hoặc dáng thấp -> `f`.
+      3. `_disambiguate_times_vs_x`: `x` nằm ngang giữa 2 toán hạng số (`digit` hoặc `)`/`(`) không có số mũ/chỉ số dưới và không đứng sau `d` -> `\times`; ngược lại `\times` đứng sau `d`, có số mũ/chỉ số, hoặc đứng giữa toán tử/ngoặc -> `x`.
+      4. `_disambiguate_partial_vs_2`: `2` đứng trước biến (`x, y, z, t, u, f`), trong biểu thức có gạch phân số và có `\partial` khác -> `\partial`; ngược lại `\partial` kề chữ số hoặc đứng lẻ -> `2`.
+
+  Thuật toán phân tích 2D đệ quy (`_parse_items`):
+    1. Thu gọn lặp đi lặp lại cấu trúc 2D ngoài cùng nhất (`_collapse_outermost_container`):
+       Tìm tất cả ứng viên Phân số (`_find_fraction_candidates`), Căn thức (`_find_sqrt_candidates`), Ngoặc/Ma trận (`_find_delimiter_candidates`).
+       Lọc bỏ ứng viên bị bao hoàn toàn bên trong một ứng viên lớn hơn (`owned_uids ⊆ other.inner_uids`).
+       Ưu tiên vùng bao chứa vùng khác, ưu tiên `delim` rồi đến `fraction`/`sqrt` rộng nhất.
+       Thu gọn vùng được chọn bằng đệ quy `_parse_items` trên các phần tử con và thay thế bằng một `_Item` tổng hợp (`<COMPOSITE>`).
+       - Phân số (`_find_fraction_candidates`): thanh `-` có vật nằm trên và vật nằm dưới, loại trừ vật cắt ngang cả 2 phía thanh và loại trừ vật vượt qua chướng ngại vật trên đường cơ sở (`_prune_past_baseline_obstacles`).
+       - Căn thức (`_find_sqrt_candidates`): nhận diện chỉ số bậc căn (nếu nhỏ ở góc trên trái móc căn) và radicand nằm dưới mái ngang của `\sqrt` (có fallback nếu móc căn hẹp ít mái ngang).
+       - Ngoặc & Ma trận (`_find_delimiter_candidates` & `_try_parse_matrix`):
+         Khớp ngăn xếp `(...)`, `[...]` và cặp `|...|` không chứa quan hệ top-level ở giữa.
+         `_try_parse_matrix` gom các phần tử bên trong thành các dải hàng theo Y và chiếu khoảng X để tách cột; nếu có >= 2 hàng và >= 2 cột (hoặc vector cột >= 2 hàng trong ngoặc cao >= 1.8 lần chiều cao hàng trung bình, không phải `(...)`) và mọi ô đều khác rỗng -> tạo `MatrixNode`, ngược lại tạo `GroupNode`.
+    2. Phân tích dãy ngang (`_parse_horizontal_sequence`):
+       Sắp xếp trái-sang-phải:
+       - Nếu gặp `\int`, `\sum`, `\lim` -> gọi `_parse_big_operator` để gom cận dưới/trên (và thân cho tới khi gặp toán tử quan hệ hoặc toán tử lớn mới cùng baseline).
+       - Với các phần tử thường, gọi `_classify_script_relation` và `_collect_script_chain` để gom các chuỗi chỉ số trên (`sup`) và chỉ số dưới (`sub`), xử lý đặc biệt cho ký tự có descender/ascender, hàm lượng giác (`\sin^2`), toán tử dấu ở mũ (`10^{-5}`), và kết hợp thành `SuperscriptNode`, `SubscriptNode`, hoặc `SubSupNode`.
+
+--------------------------------------------------------------------------------
+4. FILE: src/structure/dev_validation.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Chạy kiểm định Oracle Phase 4 CHỈ trên tập `val` (`all_in_label_set == 1`), dùng
+  nhãn và bbox chuẩn từ ground truth để đo độ chính xác riêng của `SpatialAnalyzer`,
+  `latex_generator` và `SymPyEngine` mà không đụng tập `test`.
+  Docstring gốc: "Phase 4 Oracle Validation on CROHME val split ONLY (all_in_label_set == 1)..."
+Hàm `run_val_oracle_validation(dataset_root, out_path="results/phase4_dev_validation.json")`:
+  Thống kê `oracle_exact_match_rate`, `latex_valid_rate`, `sympy_parse_rate`,
+  `sympy_computation_success_rate`, phân rã theo 6 nhóm cấu trúc (`fractions`,
+  `sup_sub`, `radicals`, `integrals_summations`, `limits`, `groups`) và xuất tối đa 15 mẫu lệch.
+
+--------------------------------------------------------------------------------
+5. FILE: src/latex/__init__.py
+--------------------------------------------------------------------------------
+Mục đích: Export `convert_tree_to_latex`, `generate_latex`, `normalize_latex_for_eval`, `validate_latex_syntax`.
+Docstring gốc: "LaTeX generation, syntax validation, and normalization utilities."
+
+--------------------------------------------------------------------------------
+6. FILE: src/latex/latex_generator.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Chuyển cây `ExprNode` thành chuỗi LaTeX có dấu ngoặc nhọn chuẩn, kiểm tra cú pháp
+  chặt chẽ và chuẩn hóa LaTeX phục vụ đánh giá `ExpRate`.
+  Docstring gốc: "LaTeX generation, syntax validation, and canonical normalization."
+
+Hằng số:
+  - `_VALID_LATEX_COMMANDS`: tập ~45 lệnh LaTeX hợp lệ (`frac`, `sqrt`, `int`, `sum`, `lim`, `sin`, `cos`, `tan`, `ln`, chữ cái Hy Lạp, toán tử, môi trường ma trận, `left`, `right`, ...).
+  - `_MATRIX_ENV_BY_DELIMS`: `[,]` -> `bmatrix`, `(,)` -> `pmatrix`, `|,|` -> `vmatrix`, `{,}` -> `Bmatrix`.
+
+Các hàm chính:
+  - `_needs_space_between(left, right)` & `_join_latex_tokens(parts)`: tự động chèn dấu cách nếu chuỗi bên trái kết thúc bằng macro chữ cái (như `\sin`, `\lim`) và bên phải bắt đầu bằng chữ cái hoặc chữ số.
+  - `generate_latex(tree: ExprNode | None) -> str`:
+    duyệt đệ quy 12 loại nút thành LaTeX (ví dụ `\frac{...}{...}`, `x^{2}`, `x_{i}^{2}`, `\sqrt[n]{x}`, `\left| ... \right|`, `\begin{bmatrix} ... \end{bmatrix}`).
+  - `_read_braced_group` & `_read_single_token_or_group`: đọc nhóm `{...}` có cân bằng ngoặc, lệnh `\cmd` hoặc 1 ký tự đơn.
+  - `validate_latex_syntax(latex: str) -> tuple[bool, str | None]`:
+    kiểm tra 7 điều kiện:
+      1. Cân bằng ngoặc `{}` (bỏ qua `\{`, `\}`).
+      2. Mọi lệnh `\cmd` đều thuộc `_VALID_LATEX_COMMANDS`.
+      3. Cân bằng `\left` / `\right` và phải có ký tự delimiter đi sau.
+      4. Cân bằng cặp `\begin{env}` / `\end{env}` và tên môi trường khác rỗng.
+      5. Đủ đối số khác rỗng cho `\frac` (2 đối số) và `\sqrt` (chỉ số tùy chọn `[...]` đóng kín + radicand khác rỗng).
+      6. Không có `^` hoặc `_` bị thiếu hoặc rỗng đối số.
+      7. Không có toán tử nhị phân treo ở cuối chuỗi hoặc đứng vô lý ở đầu chuỗi.
+  - `_canonicalize_scripts_and_macros(s)` & `normalize_latex_for_eval(latex) -> str`:
+    chuẩn hóa alias (`\lt`->`<`, `\gt`->`>`, `\to`->`\rightarrow`, `\mathrm{x}`->`x`, `COMMA`->`,`), gỡ `\left`/`\right` quanh `()[]||`, ép cặp `{...}` cho `\frac`, `\sqrt`, `^`, `_`, thống nhất thứ tự `_sub^sup` (ví dụ `\sum^n_{i=1}` -> `\sum_{i=1}^{n}`), bỏ ngoặc thừa quanh đối số đơn của `\sin`/`\cos` và chuẩn hóa khoảng trắng giữa token.
+  - `convert_tree_to_latex(tree) -> dict`: trả về `latex`, `is_valid`, `validation_error`, `normalized_latex`.
+
+--------------------------------------------------------------------------------
+7. FILE: src/symbolic/__init__.py
+--------------------------------------------------------------------------------
+Mục đích: Export `SymPyEngine` và `SymPyResult`.
+Docstring gốc: "Symbolic mathematics integration powered by SymPy."
+
+--------------------------------------------------------------------------------
+8. FILE: src/symbolic/sympy_engine.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Cung cấp bộ máy tính toán biểu tượng SymPy an toàn dùng `antlr4` (`parse_latex`),
+  KHÔNG dùng `eval()`, hỗ trợ biểu thức đại số, tích phân, tổng, giới hạn, phương
+  trình, bất phương trình, ma trận & định thức, đồng thời phân tách rõ trạng thái lỗi.
+  Docstring gốc: "SymPy symbolic parsing, validation, and mathematical analysis engine."
+
+Dataclass `SymPyResult`:
+  - Trạng thái từng tầng: `latex_valid`, `latex_parse_ok`, `parse_success`, `expr_conversion_ok`,
+    `computation_supported`, `computation_success`, `error_stage` (`"latex_validation"`, `"sympy_parse"`, `"computation"`), `error_message`.
+  - Trạng thái từng phép toán: `simplification_status`, `differentiation_status`, `integration_status`, `solving_status` (nhận các giá trị `"not_run"`, `"success"`, `"unsupported"`, `"failed"`).
+  - Kết quả: `sympy_expr_str`, `simplified`, `evaluated`, `derivatives`, `integrals`, `solutions`, `matrix_info`.
+
+Lớp `SymPyEngine`:
+  - `_preprocess_for_sympy(latex_str)`: chuẩn hóa `\left`/`\right`, `\lt`, `\gt` để `antlr4` parse mượt mà.
+  - `_split_matrix_body(body)`: tách hàng theo `\\` và cột theo `&`.
+  - `_parse_latex_safe(latex_str)`:
+      1. Gọi `validate_latex_syntax` trước (chặn lỗi cú pháp trước khi `antlr4` cắt xén âm thầm).
+      2. Nếu khớp `_MATRIX_RE` (`bmatrix`, `pmatrix`, `vmatrix`, `Bmatrix`): kiểm tra số cột đồng nhất, parse từng ô bằng `parse_latex` rồi tạo `sympy.Matrix` kèm cờ `is_determinant = (env == "vmatrix")`.
+      3. Ngược lại gọi `parse_latex(cleaned)`.
+  - `analyze(latex_str, variable=None) -> SymPyResult`:
+      * Phân nhánh riêng cho `MatrixBase` (`_analyze_matrix`: tính shape, rank, định thức nếu vuông, rút gọn từng phần tử; với `vmatrix` đặt `evaluated = det`) và `Relational` (`_analyze_relational`: rút gọn 2 vế, giải `Eq` và bất phương trình 1 biến, đánh dấu `Ne` là unsupported cho solve).
+      * Với biểu thức thường: tự động gọi `.doit()` cho `Integral`/`Sum`/`Limit`, rút gọn bằng `sympy.simplify`, tính giá trị số 10 chữ số nếu không còn biến tự do, đạo hàm và nguyên hàm theo tối đa 3 biến tự do (bảo vệ ngưỡng `count_ops() <= 35` và độ dài chuỗi `<= 160` để tránh Risch integration treo lâu).
+  - Các phương thức chuyên biệt: `simplify(latex_str)`, `differentiate(latex_str, variable=None)`, `integrate(latex_str, variable=None)`, `solve_equation(latex_str, variable=None)`.
+================================================================================

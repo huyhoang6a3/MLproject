@@ -1,0 +1,46 @@
+MIT License
+
+Copyright (c) 2026 Group 3 (Handwritten Mathematical Expression Recognition - Classical ML)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+THIRD-PARTY DATASET LICENSES & ATTRIBUTION
+================================================================================
+
+The source code in this repository (`src/`, `app/`, `tests/`, `configs/`, `docs/`)
+is licensed under the MIT License above. The combined dataset (`dataset/dataset_nhom3_v1/`,
+excluded from Git tracking via `.gitignore`) integrates two external datasets whose
+constituent portions retain their original licenses:
+
+1. CROHME 2023 (`source = CROHME2023`)
+   - License: Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported (CC BY-NC-SA 3.0)
+   - License URL: https://creativecommons.org/licenses/by-nc-sa/3.0/
+   - Source: https://zenodo.org/records/8428035
+   - Copyright (c) 2023 Nantes Université / Tokyo University of Agriculture and Technology /
+     Luleå University of Technology.
+   - Citation: Xie et al., "ICDAR 2023 CROHME: Competition on Recognition of Handwritten
+     Mathematical Expressions", ICDAR 2023, doi:10.1007/978-3-031-41679-8_33.
+   - Terms: Non-commercial use only, attribution required, derivatives shared under CC BY-NC-SA 3.0.
+
+2. HASYv2 (`source = HASYv2`)
+   - License: Open Data Commons Open Database License (ODbL) v1.0
+   - License URL: https://opendatacommons.org/licenses/odbl/1-0/
+   - Source: https://zenodo.org/records/259444
+   - Citation: Martin Thoma, "The HASYv2 dataset", arXiv:1701.08380, 2017.

@@ -1,0 +1,491 @@
+{
+  "evaluated_at": "2026-12-04T20:06:02.487014+00:00",
+  "split": "test",
+  "path": "level3_end_to_end_predicted",
+  "filter": "all_in_label_set == 1",
+  "model_id": "svm_rbf",
+  "checkpoint_path": "models\\best_model.joblib",
+  "eligibility_criteria": {
+    "total_test_expressions": 487,
+    "eligible_all_in_label_set": 171,
+    "eligible_non_touching": 155,
+    "eligible_touching": 16,
+    "excluded_oov_expressions": 316,
+    "all_test_non_touching": 426,
+    "all_test_touching": 61
+  },
+  "overall_eligible_171": {
+    "n_expressions": 171,
+    "total_gt_symbols": 1189,
+    "total_predicted_symbols": 1253,
+    "matched_symbols_iou_0_50": 1114,
+    "correct_symbols_iou_0_50": 1001,
+    "symbol_recognition_rate": 0.8419,
+    "matched_recall_iou_0_50": 0.9369,
+    "conditional_symbol_accuracy_given_matched": 0.8986,
+    "exact_match_norm_count": 65,
+    "expr_rate_normalized": 0.3801,
+    "exact_match_raw_count": 36,
+    "expr_rate_strict_raw": 0.2105,
+    "latex_valid_count": 165,
+    "latex_valid_rate": 0.9649,
+    "sympy": {
+      "n_expressions": 171,
+      "latex_parse_ok_count": 165,
+      "latex_parse_ok_rate": 0.9649,
+      "expr_conversion_ok_count": 153,
+      "expr_conversion_ok_rate": 0.8947,
+      "computation_success_count": 144,
+      "computation_success_rate": 0.8421,
+      "operations": {
+        "simplification": {
+          "success": 147,
+          "failed": 6,
+          "unsupported": 0,
+          "not_run": 18,
+          "success_rate_over_all": 0.8596,
+          "success_rate_over_parsed": 0.9608,
+          "success_rate_over_applicable": 0.9608
+        },
+        "differentiation": {
+          "success": 78,
+          "failed": 0,
+          "unsupported": 69,
+          "not_run": 24,
+          "success_rate_over_all": 0.4561,
+          "success_rate_over_parsed": 0.5098,
+          "success_rate_over_applicable": 1.0
+        },
+        "integration": {
+          "success": 77,
+          "failed": 0,
+          "unsupported": 70,
+          "not_run": 24,
+          "success_rate_over_all": 0.4503,
+          "success_rate_over_parsed": 0.5033,
+          "success_rate_over_applicable": 1.0
+        },
+        "solving": {
+          "success": 25,
+          "failed": 3,
+          "unsupported": 2,
+          "not_run": 141,
+          "success_rate_over_all": 0.1462,
+          "success_rate_over_parsed": 0.1634,
+          "success_rate_over_applicable": 0.8929
+        }
+      },
+      "error_stages": {
+        "computation": 9,
+        "sympy_parse": 12,
+        "latex_validation": 6
+      }
+    },
+    "latency_ms": {
+      "avg_total_ms": 45.62,
+      "median_total_ms": 30.97,
+      "p95_total_ms": 116.4,
+      "avg_predict_ms": 23.15,
+      "avg_structure_latex_ms": 0.21,
+      "avg_sympy_ms": 22.26,
+      "total_seconds": 7.8
+    },
+    "error_category_breakdown": {
+      "correct": 65,
+      "symbol_classification_error": 35,
+      "segmentation_or_grouping_mismatch": 48,
+      "spatial_or_normalization_mismatch": 8,
+      "touching_segmentation_failure": 15
+    }
+  },
+  "stratified_by_touching": {
+    "non_touching_155": {
+      "n_expressions": 155,
+      "total_gt_symbols": 1035,
+      "total_predicted_symbols": 1102,
+      "matched_symbols_iou_0_50": 991,
+      "correct_symbols_iou_0_50": 906,
+      "symbol_recognition_rate": 0.8754,
+      "matched_recall_iou_0_50": 0.9575,
+      "conditional_symbol_accuracy_given_matched": 0.9142,
+      "exact_match_norm_count": 65,
+      "expr_rate_normalized": 0.4194,
+      "exact_match_raw_count": 36,
+      "expr_rate_strict_raw": 0.2323,
+      "latex_valid_count": 150,
+      "latex_valid_rate": 0.9677,
+      "sympy": {
+        "n_expressions": 155,
+        "latex_parse_ok_count": 150,
+        "latex_parse_ok_rate": 0.9677,
+        "expr_conversion_ok_count": 139,
+        "expr_conversion_ok_rate": 0.8968,
+        "computation_success_count": 130,
+        "computation_success_rate": 0.8387,
+        "operations": {
+          "simplification": {
+            "success": 133,
+            "failed": 6,
+            "unsupported": 0,
+            "not_run": 16,
+            "success_rate_over_all": 0.8581,
+            "success_rate_over_parsed": 0.9568,
+            "success_rate_over_applicable": 0.9568
+          },
+          "differentiation": {
+            "success": 73,
+            "failed": 0,
+            "unsupported": 60,
+            "not_run": 22,
+            "success_rate_over_all": 0.471,
+            "success_rate_over_parsed": 0.5252,
+            "success_rate_over_applicable": 1.0
+          },
+          "integration": {
+            "success": 72,
+            "failed": 0,
+            "unsupported": 61,
+            "not_run": 22,
+            "success_rate_over_all": 0.4645,
+            "success_rate_over_parsed": 0.518,
+            "success_rate_over_applicable": 1.0
+          },
+          "solving": {
+            "success": 22,
+            "failed": 3,
+            "unsupported": 2,
+            "not_run": 128,
+            "success_rate_over_all": 0.1419,
+            "success_rate_over_parsed": 0.1583,
+            "success_rate_over_applicable": 0.88
+          }
+        },
+        "error_stages": {
+          "computation": 9,
+          "sympy_parse": 11,
+          "latex_validation": 5
+        }
+      },
+      "latency_ms": {
+        "avg_total_ms": 44.19,
+        "median_total_ms": 30.78,
+        "p95_total_ms": 115.47,
+        "avg_predict_ms": 22.11,
+        "avg_structure_latex_ms": 0.21,
+        "avg_sympy_ms": 21.87,
+        "total_seconds": 6.85
+      },
+      "error_category_breakdown": {
+        "correct": 65,
+        "symbol_classification_error": 34,
+        "segmentation_or_grouping_mismatch": 48,
+        "spatial_or_normalization_mismatch": 8
+      }
+    },
+    "touching_16": {
+      "n_expressions": 16,
+      "total_gt_symbols": 154,
+      "total_predicted_symbols": 151,
+      "matched_symbols_iou_0_50": 123,
+      "correct_symbols_iou_0_50": 95,
+      "symbol_recognition_rate": 0.6169,
+      "matched_recall_iou_0_50": 0.7987,
+      "conditional_symbol_accuracy_given_matched": 0.7724,
+      "exact_match_norm_count": 0,
+      "expr_rate_normalized": 0.0,
+      "exact_match_raw_count": 0,
+      "expr_rate_strict_raw": 0.0,
+      "latex_valid_count": 15,
+      "latex_valid_rate": 0.9375,
+      "sympy": {
+        "n_expressions": 16,
+        "latex_parse_ok_count": 15,
+        "latex_parse_ok_rate": 0.9375,
+        "expr_conversion_ok_count": 14,
+        "expr_conversion_ok_rate": 0.875,
+        "computation_success_count": 14,
+        "computation_success_rate": 0.875,
+        "operations": {
+          "simplification": {
+            "success": 14,
+            "failed": 0,
+            "unsupported": 0,
+            "not_run": 2,
+            "success_rate_over_all": 0.875,
+            "success_rate_over_parsed": 1.0,
+            "success_rate_over_applicable": 1.0
+          },
+          "differentiation": {
+            "success": 5,
+            "failed": 0,
+            "unsupported": 9,
+            "not_run": 2,
+            "success_rate_over_all": 0.3125,
+            "success_rate_over_parsed": 0.3571,
+            "success_rate_over_applicable": 1.0
+          },
+          "integration": {
+            "success": 5,
+            "failed": 0,
+            "unsupported": 9,
+            "not_run": 2,
+            "success_rate_over_all": 0.3125,
+            "success_rate_over_parsed": 0.3571,
+            "success_rate_over_applicable": 1.0
+          },
+          "solving": {
+            "success": 3,
+            "failed": 0,
+            "unsupported": 0,
+            "not_run": 13,
+            "success_rate_over_all": 0.1875,
+            "success_rate_over_parsed": 0.2143,
+            "success_rate_over_applicable": 1.0
+          }
+        },
+        "error_stages": {
+          "latex_validation": 1,
+          "sympy_parse": 1
+        }
+      },
+      "latency_ms": {
+        "avg_total_ms": 59.48,
+        "median_total_ms": 37.25,
+        "p95_total_ms": 159.76,
+        "avg_predict_ms": 33.23,
+        "avg_structure_latex_ms": 0.23,
+        "avg_sympy_ms": 26.01,
+        "total_seconds": 0.95
+      },
+      "error_category_breakdown": {
+        "touching_segmentation_failure": 15,
+        "symbol_classification_error": 1
+      }
+    }
+  },
+  "construct_breakdown": {
+    "fractions": {
+      "total": 52,
+      "exact_norm": 22,
+      "latex_valid": 51,
+      "sympy_parse": 48,
+      "expr_rate_normalized": 0.4231,
+      "latex_valid_rate": 0.9808
+    },
+    "nested_fractions": {
+      "total": 0,
+      "exact_norm": 0,
+      "latex_valid": 0,
+      "sympy_parse": 0,
+      "expr_rate_normalized": null,
+      "latex_valid_rate": null
+    },
+    "superscripts": {
+      "total": 49,
+      "exact_norm": 15,
+      "latex_valid": 46,
+      "sympy_parse": 41,
+      "expr_rate_normalized": 0.3061,
+      "latex_valid_rate": 0.9388
+    },
+    "subscripts": {
+      "total": 18,
+      "exact_norm": 3,
+      "latex_valid": 18,
+      "sympy_parse": 18,
+      "expr_rate_normalized": 0.1667,
+      "latex_valid_rate": 1.0
+    },
+    "sup_sub": {
+      "total": 61,
+      "exact_norm": 18,
+      "latex_valid": 58,
+      "sympy_parse": 53,
+      "expr_rate_normalized": 0.2951,
+      "latex_valid_rate": 0.9508
+    },
+    "radicals": {
+      "total": 16,
+      "exact_norm": 6,
+      "latex_valid": 16,
+      "sympy_parse": 14,
+      "expr_rate_normalized": 0.375,
+      "latex_valid_rate": 1.0
+    },
+    "integrals": {
+      "total": 6,
+      "exact_norm": 1,
+      "latex_valid": 6,
+      "sympy_parse": 6,
+      "expr_rate_normalized": 0.1667,
+      "latex_valid_rate": 1.0
+    },
+    "summations": {
+      "total": 1,
+      "exact_norm": 0,
+      "latex_valid": 1,
+      "sympy_parse": 1,
+      "expr_rate_normalized": 0.0,
+      "latex_valid_rate": 1.0
+    },
+    "integrals_summations": {
+      "total": 7,
+      "exact_norm": 1,
+      "latex_valid": 7,
+      "sympy_parse": 7,
+      "expr_rate_normalized": 0.1429,
+      "latex_valid_rate": 1.0
+    },
+    "groups": {
+      "total": 38,
+      "exact_norm": 9,
+      "latex_valid": 37,
+      "sympy_parse": 32,
+      "expr_rate_normalized": 0.2368,
+      "latex_valid_rate": 0.9737
+    }
+  },
+  "top_symbol_confusions_iou50": [
+    {
+      "gt_label": "1",
+      "pred_label": "(",
+      "count": 7
+    },
+    {
+      "gt_label": "z",
+      "pred_label": "2",
+      "count": 5
+    },
+    {
+      "gt_label": "x",
+      "pred_label": "\\times",
+      "count": 4
+    },
+    {
+      "gt_label": "\\times",
+      "pred_label": "x",
+      "count": 4
+    },
+    {
+      "gt_label": "1",
+      "pred_label": "|",
+      "count": 3
+    },
+    {
+      "gt_label": "2",
+      "pred_label": "z",
+      "count": 3
+    },
+    {
+      "gt_label": "(",
+      "pred_label": "1",
+      "count": 2
+    },
+    {
+      "gt_label": "(",
+      "pred_label": "c",
+      "count": 2
+    },
+    {
+      "gt_label": "f",
+      "pred_label": "8",
+      "count": 2
+    },
+    {
+      "gt_label": "1",
+      "pred_label": "y",
+      "count": 2
+    },
+    {
+      "gt_label": "x",
+      "pred_label": ")",
+      "count": 2
+    },
+    {
+      "gt_label": "y",
+      "pred_label": "4",
+      "count": 2
+    },
+    {
+      "gt_label": "y",
+      "pred_label": "f",
+      "count": 2
+    },
+    {
+      "gt_label": "z",
+      "pred_label": "3",
+      "count": 2
+    },
+    {
+      "gt_label": "y",
+      "pred_label": "\\alpha",
+      "count": 2
+    },
+    {
+      "gt_label": "\\times",
+      "pred_label": "1",
+      "count": 2
+    },
+    {
+      "gt_label": "|",
+      "pred_label": "1",
+      "count": 1
+    },
+    {
+      "gt_label": "y",
+      "pred_label": "9",
+      "count": 1
+    },
+    {
+      "gt_label": "|",
+      "pred_label": ")",
+      "count": 1
+    },
+    {
+      "gt_label": "\\times",
+      "pred_label": "\\alpha",
+      "count": 1
+    },
+    {
+      "gt_label": "2",
+      "pred_label": "\\geq",
+      "count": 1
+    },
+    {
+      "gt_label": "4",
+      "pred_label": "c",
+      "count": 1
+    },
+    {
+      "gt_label": "\\div",
+      "pred_label": "t",
+      "count": 1
+    },
+    {
+      "gt_label": "5",
+      "pred_label": "x",
+      "count": 1
+    },
+    {
+      "gt_label": "1",
+      "pred_label": ")",
+      "count": 1
+    }
+  ],
+  "ambiguity_resolution_summary": {
+    "total_resolved_overrides": 11,
+    "total_unadjusted_ambiguous": 55
+  },
+  "oov_diagnostic_sample": {
+    "note": "Diagnostic-only sample from the 316 out-of-vocabulary test expressions (all_in_label_set == 0); strictly excluded from the 171-expression eligible benchmark.",
+    "n_sampled": 50,
+    "total_gt_symbols": 499,
+    "in_vocab_gt_symbols": 388,
+    "oov_gt_symbols": 111,
+    "in_vocab_symbol_recognition_rate": 0.8428,
+    "latex_valid_rate": 0.98,
+    "sympy_parse_rate": 0.82,
+    "expr_rate_normalized": 0.0
+  },
+  "predictions_csv": "results\\level3_predictions.csv"
+}

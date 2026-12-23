@@ -1,0 +1,53 @@
+﻿class_id,latex,class_name,active,crohme_train,crohme_val,crohme_test,hasy_train,hasy_val,hasy_test,total_train,total_val,total_test,total,reason
+0,0,00_0,True,576,165,105,66,7,14,642,172,119,933,Mo ta de tai: tap nhan
+1,1,01_1,True,1991,473,307,92,7,17,2083,480,324,2887,Mo ta de tai: tap nhan
+2,2,02_2,True,2048,482,343,93,10,20,2141,492,363,2996,Mo ta de tai: tap nhan
+3,3,03_3,True,761,176,144,81,7,32,842,183,176,1201,Mo ta de tai: tap nhan
+4,4,04_4,True,491,93,85,39,6,16,530,99,101,730,Mo ta de tai: tap nhan
+5,5,05_5,True,304,47,55,59,7,12,363,54,67,484,Mo ta de tai: tap nhan
+6,6,06_6,True,265,63,50,74,7,15,339,70,65,474,Mo ta de tai: tap nhan
+7,7,07_7,True,240,36,49,54,6,15,294,42,64,400,Mo ta de tai: tap nhan
+8,8,08_8,True,246,49,31,94,7,16,340,56,47,443,Mo ta de tai: tap nhan
+9,9,09_9,True,217,56,48,65,8,17,282,64,65,411,Mo ta de tai: tap nhan
+10,x,10_x,True,1426,351,249,48,4,14,1474,355,263,2092,Mo ta de tai: tap nhan
+11,y,11_y,True,479,120,97,46,4,8,525,124,105,754,Mo ta de tai: tap nhan
+12,z,12_z,True,288,80,58,43,3,14,331,83,72,486,Mo ta de tai: tap nhan
+13,t,13_t,True,185,61,35,0,0,0,185,61,35,281,Mo ta de tai: tap nhan
+14,\alpha,14_alpha,True,139,32,19,136,9,25,275,41,44,360,Mo ta de tai: tap nhan
+15,\beta,15_beta,True,98,18,10,88,5,17,186,23,27,236,Mo ta de tai: tap nhan
+16,\theta,16_theta,True,152,54,29,58,3,8,210,57,37,304,Mo ta de tai: tap nhan
+17,\lambda,17_lambda,True,15,5,7,68,5,14,83,10,21,114,Mo ta de tai: tap nhan
+18,\omega,18_omega,True,0,0,0,58,6,13,58,6,13,77,Mo ta de tai: tap nhan
+19,\pi,19_pi,True,157,28,22,75,6,17,232,34,39,305,Mo ta de tai: tap nhan
+20,\Delta,20_Delta_hoa,True,20,4,2,85,8,12,105,12,14,131,Mo ta de tai: tap nhan
+21,\partial,21_partial,True,0,0,0,72,6,23,72,6,23,101,Mo ta de tai: tap nhan
+22,\nabla,22_nabla,True,0,0,0,60,5,14,60,5,14,79,Mo ta de tai: tap nhan
+23,+,23_plus,True,1503,411,264,66,8,16,1569,419,280,2268,Mo ta de tai: tap nhan
+24,-,24_minus,True,2280,504,398,73,10,33,2353,514,431,3298,Mo ta de tai: tap nhan
+25,\times,25_times,True,182,23,37,86,6,12,268,29,49,346,Mo ta de tai: tap nhan
+26,\div,26_div,True,4,0,1,38,1,16,42,1,17,60,Mo ta de tai: tap nhan
+27,=,27_equal,True,1231,297,215,0,0,0,1231,297,215,1743,Mo ta de tai: tap nhan
+28,\neq,28_neq,True,36,7,7,57,2,8,93,9,15,117,Mo ta de tai: tap nhan
+29,\leq,29_leq,True,86,24,8,50,6,11,136,30,19,185,Mo ta de tai: tap nhan
+30,\geq,30_geq,True,54,15,5,53,5,14,107,20,19,146,Mo ta de tai: tap nhan
+31,\int,31_int,True,126,36,24,75,9,16,201,45,40,286,Mo ta de tai: tap nhan
+32,\sum,32_sum,True,138,34,23,76,3,9,214,37,32,283,Mo ta de tai: tap nhan
+33,\sqrt,33_sqrt,True,422,92,63,69,2,9,491,94,72,657,Mo ta de tai: tap nhan
+34,\infty,34_infty,True,121,35,23,53,0,20,174,35,43,252,Mo ta de tai: tap nhan
+35,\lim,35_lim,True,27,10,7,0,0,0,27,10,7,44,Mo ta de tai: tap nhan
+36,\sin,36_sin,True,124,47,30,0,0,0,124,47,30,201,Mo ta de tai: tap nhan
+37,\cos,37_cos,True,135,19,28,0,0,0,135,19,28,182,Mo ta de tai: tap nhan
+38,\ln,38_ln,False,0,0,0,0,0,0,0,0,0,0,Mo ta de tai: tap nhan
+39,(,39_ngoac_mo,True,1200,341,239,0,0,0,1200,341,239,1780,Can de viet cac vi du trong de
+40,),40_ngoac_dong,True,1212,349,243,0,0,0,1212,349,243,1804,Can de viet cac vi du trong de
+41,n,41_n,True,678,138,129,45,6,10,723,144,139,1006,Can de viet cac vi du trong de
+42,d,42_d,True,323,75,74,42,6,10,365,81,84,530,Can de viet cac vi du trong de
+43,u,43_u,True,69,28,12,41,7,9,110,35,21,166,Can de viet cac vi du trong de
+44,c,44_c,True,274,59,53,51,6,10,325,65,63,453,Can de viet cac vi du trong de
+45,i,45_i,True,295,71,49,47,4,8,342,75,57,474,De nhac o Giai doan 1/5
+46,f,46_f,True,189,59,41,42,11,13,231,70,54,355,De nhac o Giai doan 1/5
+47,E,47_E_hoa,True,47,10,4,45,3,5,92,13,9,114,De nhac o Giai doan 1/5
+48,[,48_ngoac_vuong_mo,True,94,21,19,60,0,23,154,21,42,217,Ma tran/dinh thuc trong dau vao
+49,],49_ngoac_vuong_dong,True,95,21,19,48,1,25,143,22,44,209,Ma tran/dinh thuc trong dau vao
+50,|,50_gach_dung,True,162,45,18,58,1,7,220,46,25,291,Ma tran/dinh thuc trong dau vao
+51,\rightarrow,51_rightarrow,True,102,25,15,42,3,19,144,28,34,206,Can de viet lim

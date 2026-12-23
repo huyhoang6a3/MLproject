@@ -1,0 +1,136 @@
+================================================================================
+NHÓM 06: BỘ KIỂM THỬ TỰ ĐỘNG (58 TESTS TRONG 6 FILE PYTEST)
+Phạm vi:
+  - tests/test_data.py
+  - tests/test_preprocessing_features.py
+  - tests/test_models.py
+  - tests/test_structure_latex_sympy.py
+  - tests/test_end_to_end.py
+  - tests/test_streamlit_app.py
+================================================================================
+
+--------------------------------------------------------------------------------
+1. FILE: tests/test_data.py (7 tests)
+--------------------------------------------------------------------------------
+Mục đích:
+  Kiểm thử dữ liệu Phase 1: cấu hình, ánh xạ nhãn 51 lớp, kiểm tra zero writer overlap,
+  hợp đồng dữ liệu, tăng cường dữ liệu theo fold và các artifact Phase 1 đã xuất.
+  Docstring gốc: "Unit and integrity tests for Phase 1 data loading, label mapping, splits, and augmentation."
+
+Danh sách test:
+  1. `test_config_and_active_classes`: xác minh `seed == 42`, 51 lớp hoạt động, lớp `38_ln` (`\ln`) bị loại và `latex_to_class_id(r"\ln") is None`.
+  2. `test_label_normalization_and_roundtrip`: kiểm tra chuẩn hóa alias (`\lt`, `\gt`, `\to`, `\sqrt{}`, `COMMA`), ánh xạ khứ hồi toàn bộ 51 lớp và xuất `label_mapping.json`.
+  3. `test_dataset_dataframes_and_zero_writer_overlap`: xác minh 52 dòng `classes.csv`, 33,952 ảnh ký tự hợp lệ, 3,727 biểu thức (1,298 hợp lệ), đủ 5 cột hợp đồng, HASYv2 có `source_expr_id` là NaN và 0 trùng `writer` giữa train/val/test ở cả symbols lẫn expressions.
+  4. `test_expression_annotations_bbox_conversion`: kiểm tra biểu thức `c23_form_001_E2` có 7 annotation, đủ 13 khóa và quy đổi chính xác `bbox_xyxy <-> bbox_xywh`.
+  5. `test_load_symbol_arrays_shapes_and_dtypes`: xác minh mảng `val` có shape `(5425, 32, 32)`, `uint8`, quy ước `255=bg` chiếm >50% và có mực `0`.
+  6. `test_symbol_record_contract_and_iter`: kiểm tra `get_symbol_record` trên CROHME và HASYv2 (`source_expr_id is None`), `iter_symbol_records`, và `IndexError` khi chỉ số âm.
+  7. `test_fold_safe_augmentation_pool_and_writer_preservation`: kiểm tra từ chối tăng cường trên `val`/`test` (`ValueError`), kiểm tra `generate_augmented_minority_pool` trong fold `StratifiedGroupKFold` trên lớp 26 và 35 (0 trùng writer với validation fold, giữ nguyên writer cha) và kiểm tra `augment_training_data` đạt đúng 140 mẫu/lớp.
+  8. `test_phase1_exported_artifacts_exist_and_valid`: kiểm tra tồn tại và nội dung 7 artifact Phase 1 (`label_mapping.json`, `splits_manifest.json`, `manifest.json`, `phase1_dataset_stats.json`, `phase1_class_counts.csv`, 2 file PNG).
+  (Tổng: 8 hàm test trong `test_data.py`.)
+
+--------------------------------------------------------------------------------
+2. FILE: tests/test_preprocessing_features.py (12 tests)
+--------------------------------------------------------------------------------
+Mục đích:
+  Kiểm thử tiền xử lý ảnh, chuẩn hóa 32x32, phân đoạn thành phần liên thông, các
+  luật gom nhóm ký tự đứt nét và bộ trích xuất đặc trưng `SymbolFeatureExtractor`.
+  Docstring gốc: "Unit tests for image preprocessing, segmentation, component grouping, and feature extraction."
+
+Danh sách test:
+  1. `test_load_image_and_clean_otsu_preprocessing`: vẽ biểu thức giả lập trên nền sáng, kiểm tra đường dẫn `otsu_median`, kiểu dữ liệu 7 khóa kết quả và quy ước `0=ink, 255=bg`.
+  2. `test_inverted_polarity_white_ink_on_dark_bg`: ảnh mực sáng 235 trên nền tối 20 -> phát hiện `"inverted"` và lật về `0=ink, 255=bg`.
+  3. `test_uneven_shadow_lighting_triggers_adaptive_threshold`: ảnh dải bóng đổ 240 -> 90 kích hoạt `adaptive_gaussian`, vẫn bắt đúng nét mực vùng tối mà không nhiễu nền tối.
+  4. `test_normalize_symbol_to_32x32_polarity_aspect_centering`: kiểm tra thanh ngang rộng, thanh dọc hẹp (<64px) đều giữ tỷ lệ khung hình, căn giữa và `ensure_symbol_32x32` lật đúng ảnh đảo ngược.
+  5. `test_segmentation_extracts_bboxes_and_filters_noise_and_borders`: xác minh lọc viền `border_margin=2` và hạt nhiễu `< min_area=6`, giữ lại chấm `i`, thân `i`, dấu `-`.
+  6. `test_grouping_equal_and_not_across_middle_stroke`: gom `=` hợp lệ nhưng không gom 2 thanh ngang có nét chắn ở giữa.
+  7. `test_grouping_i_dot_and_fraction_guard`: gom dấu `i` nhưng không gom dấu chấm với mẫu số ngang qua thanh phân số.
+  8. `test_grouping_div_and_leq`: kiểm tra luật `div_symbol` (3 thành phần) và `inequality_bar` (2 thành phần) cùng các trường `metadata`.
+  9. `test_grouping_does_not_merge_sqrt_enclosure_or_adjacent_digits`: đảm bảo `\sqrt` bao quanh `x` và hai số `1`, `2` đứng cạnh nhau giữ nguyên 4 vùng rời (`single`).
+  10. `test_grouping_broken_stroke_fragments`: nét gãy hở 2px được gom thành `broken_stroke` với `broken_gap_px=3.0`.
+  11. `test_feature_extractor_dimensions_aspect_euler_and_pipeline`: kiểm tra tích hợp `sklearn.pipeline.Pipeline`, hình `-`, `1`, `0`, `8` và ảnh trắng cho ra 390 đặc trưng hữu hạn; kiểm tra `aspect_ratio` (`-` > 4.0, `1` < 0.3) và `euler_number` (`1` -> 1.0, `0` -> 0.0, `8` -> -1.0).
+  12. `test_feature_extractor_real_val_dataset_consistency`: kiểm tra ảnh 32x32 thực trong `dataset/.../symbols/00_0/` cho vector nhất quán khi qua `ensure_symbol_32x32`.
+  13. `test_feature_extractor_dynamic_dims_and_extract_with_metadata`: kiểm tra kích thước động với cấu hình tùy chỉnh (`orientations=6, pixels_per_cell=(16,16), zoning_grid=(4,4)` -> 42 chiều) và batch rỗng trả shape `(0, 42)`.
+  (Tổng: 13 hàm test trong `test_preprocessing_features.py`.)
+
+--------------------------------------------------------------------------------
+3. FILE: tests/test_models.py (6 tests)
+--------------------------------------------------------------------------------
+Mục đích:
+  Kiểm thử cache đặc trưng, tính không rò rỉ của CV 5-fold, việc fit `StandardScaler`/
+  `PCA` bên trong từng fold, quy trình chọn mô hình và các artifact đánh giá Phase 3.
+  Docstring gốc: "Unit, anti-leakage, inference, and artifact tests for Phase 3 classical ML models."
+
+Danh sách test:
+  1. `test_feature_cache_provenance_and_zero_writer_overlap`: kiểm tra `symbol_features_cache.npz` (390 chiều; 24,078 train; 5,425 val; 4,449 test; 51 lớp không có 38; 0 trùng writer).
+  2. `test_augmented_sgkf_fold_isolation_and_no_leakage`: kiểm tra 5 fold CV chỉ validate trên mẫu gốc (`< n_orig`), 0 trùng writer kể cả mẫu tăng cường, mọi mẫu tăng cường đều xuất phát từ tập train cùng fold, và toàn bộ mẫu gốc được validate đúng 1 lần.
+  3. `test_pipeline_scaler_pca_fit_strictly_inside_fold`: xác minh cả 4 mô hình là `Pipeline` chứa `StandardScaler`, clone `knn` fit trên 1 fold CV chỉ thấy đúng `len(tr_idx)` mẫu.
+  4. `test_cv_selection_and_all4_saved_models_predict`: kiểm tra `selected_best_model` khớp tiêu chí `(val_macro_f1, cv_macro_f1_mean)`, nạp cả 4 model + `best_model.joblib` qua `SymbolPredictor` dự đoán ảnh `val` ra xác suất 51 lớp có tổng = 1.0 và `top_k` giảm dần.
+  5. `test_symbol_predictor_from_real_val_expression_image`: chạy `predict_from_image` trên ảnh biểu thức `val` thực và truyền kết quả thẳng vào `SpatialAnalyzer().analyze(...)`.
+  6. `test_evaluation_artifacts_and_reports_exist`: xác minh `model_comparison.json`, `model_comparison.csv`, 4 báo cáo `.txt`/`.json` và 4 ảnh PNG Phase 3.
+
+--------------------------------------------------------------------------------
+4. FILE: tests/test_structure_latex_sympy.py (15 tests)
+--------------------------------------------------------------------------------
+Mục đích:
+  Kiểm thử Phase 4: cây biểu thức, toàn bộ cấu trúc 2D của `SpatialAnalyzer`, gỡ
+  nhập nhằng, sinh/kiểm tra/chuẩn hóa LaTeX và `SymPyEngine`.
+  Docstring gốc: "Unit and integration tests for Phase 4: ExpressionTree, SpatialAnalyzer, LaTeX, and SymPy."
+
+Các nhóm lớp test:
+  - `TestExpressionTree` (1 test): `test_tree_serialization_and_pretty_print`.
+  - `TestSpatialAnalyzer` (10 tests):
+      * `test_accepts_xyxy_dict_and_object_inputs`
+      * `test_fraction_and_leading_minus_disambiguation` (`-\frac{5}{4}`)
+      * `test_nested_fractions` (`\frac{\frac{1}{2}}{3}`)
+      * `test_superscripts_subscripts_and_chained` (`x_i^2 + 10^{-5}`)
+      * `test_square_root_with_nested_fraction_and_index` (`\sqrt[3]{\frac{x}{2}}`)
+      * `test_integral_with_limits_and_equation` (`\int_0^1 x dx = 1`)
+      * `test_summation_with_limits` (`\sum_{i=1}^n x_i`)
+      * `test_limit_expression` (`\lim_{n\rightarrow\infty} x_n`)
+      * `test_matrix_and_determinant` (`bmatrix` và `vmatrix`)
+      * `test_ambiguity_resolution_logs_and_respects_high_confidence` (`E`->`\sum`, `x`->`\times`, giữ nguyên `E` có conf=0.98)
+      * `test_analyze_returns_spatial_metadata_and_ambiguous_report` (tổng 11 tests trong `TestSpatialAnalyzer`).
+  - `TestLatexGeneratorAndValidator` (3 tests):
+      * `test_validate_latex_syntax`
+      * `test_normalize_latex_for_eval`
+      * `test_convert_tree_to_latex_contract`
+  - `TestSymPyEngine` (2 tests):
+      * `test_simplify_diff_integrate_and_solve`
+      * `test_error_stage_separation` (tách lỗi `latex_validation`, `sympy_parse`, `computation`).
+  (Tổng: 17 tests trong `test_structure_latex_sympy.py`.)
+
+--------------------------------------------------------------------------------
+5. FILE: tests/test_end_to_end.py (10 tests)
+--------------------------------------------------------------------------------
+Mục đích:
+  Kiểm thử tích hợp toàn hệ thống (từ bbox kiểm soát tới ảnh CROHME test thật) và
+  xác minh các báo cáo đánh giá Level 2 / Level 3 đã lưu.
+  Docstring gốc: "End-to-end integration tests, controlled structural tests, and evaluation artifact checks."
+
+Danh sách test:
+  - `TestControlledStructuralIntegration` (2 tests):
+      1. `test_controlled_matrix_and_determinant_to_sympy`: ma trận 2x2 và định thức 2x2 -> LaTeX -> SymPy tính det/rank.
+      2. `test_controlled_nested_fraction_inside_radical_to_sympy`: `\sqrt{\frac{\frac{1}{2}}{8}}` -> SymPy rút gọn ra `1/4`.
+  - `TestRealCrohmeEndToEndPipeline` (6 tests = 5 parametrized + 1 blank):
+      3-7. `test_real_crohme_test_expressions_end_to_end` (5 ảnh test CROHME thật: `c=-\frac{3}{5}`, `\sqrt{n\theta}`, `y^{1}x^{3}`, `\int dc`, `c-(c-3)=3`).
+      8. `test_blank_image_fails_gracefully_without_crash`: ảnh trắng 255 không sập pipeline, SymPy trả lỗi ở stage `latex_validation`.
+  - `TestEvaluationHelpersAndSavedReports` (2 tests):
+      9. `test_eval_helpers`: kiểm tra `_bbox_iou`, `_match_boxes_optimal`, `_has_nested_fraction`.
+      10. `test_saved_evaluation_artifacts_and_eligibility_counts`: kiểm tra 7 file kết quả Level 2/3, số liệu 487 / 171 / 155 / 16 / 316 và 171 dòng trong `level3_predictions.csv`.
+
+--------------------------------------------------------------------------------
+6. FILE: tests/test_streamlit_app.py (4 tests)
+--------------------------------------------------------------------------------
+Mục đích:
+  Kiểm thử giao diện Streamlit không cần trình duyệt bằng `streamlit.testing.v1.AppTest`
+  và kiểm thử độ bền của hàm giải mã ảnh upload + pipeline khi gặp ảnh lỗi/rỗng.
+  Docstring gốc: "Headless Streamlit AppTest and helper robustness tests for `app/streamlit_app.py`."
+
+Danh sách test:
+  1. `test_streamlit_apptest_initial_render_and_sympy`: khởi chạy app, kiểm tra tiêu đề, `Pipeline Status == "OK"`, `model_id == "svm_rbf"`, các metric SymPy `Yes`/`SUCCESS` và LaTeX chứa `sqrt`.
+  2. `test_streamlit_apptest_switch_classifier_and_oracle_mode`: đổi classifier sang `logistic_regression`, đổi mẫu sang index 2 (`\frac{1}{x^2}`), chuyển sang `Oracle Structure Mode` kiểm tra `Exact Normalized Match == "MATCH"`, và nhập LaTeX lỗi `\frac{1}{` vào ô SymPy tùy chỉnh để xác minh xử lý cảnh báo êm đẹp.
+  3. `test_helper_decode_invalid_corrupt_and_valid_bytes`: kiểm tra file rỗng, bytes rác, ảnh 2x2 quá nhỏ, và ảnh RGBA trong suốt được composite an toàn lên nền trắng 255.
+  4. `test_pipeline_graceful_handling_blank_and_oracle_upload`: kiểm tra `run_hmer_pipeline` trả trạng thái `"blank_image"` cho ảnh trắng và `"oracle_unavailable"` khi thiếu annotation.
+
+Tổng cộng toàn bộ suite: 8 + 13 + 6 + 17 + 10 + 4 = 58 tests.
+================================================================================

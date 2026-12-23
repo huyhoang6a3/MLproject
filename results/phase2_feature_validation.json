@@ -1,0 +1,48 @@
+{
+  "split_used": "val_only_never_test",
+  "segmentation_and_grouping_val_100": {
+    "n_val_expressions": 100,
+    "total_gt_symbols": 985,
+    "total_predicted_regions": 1029,
+    "mean_iou": 0.9168,
+    "median_iou": 0.95,
+    "recall_iou_0_50": 0.9675,
+    "recall_iou_0_70": 0.9563,
+    "preprocessing_methods": {
+      "otsu_median": 100
+    },
+    "grouping_rules_counts": {
+      "single": 944,
+      "equal_sign": 47,
+      "i_dot": 16,
+      "inequality_bar": 7,
+      "broken_stroke": 15
+    },
+    "segmented_crop_features_valid": true,
+    "segmented_crop_count": 1029
+  },
+  "feature_validation_val": {
+    "n_val_symbols_tested": 1000,
+    "feature_shape": [
+      1000,
+      390
+    ],
+    "feature_dtype": "float64",
+    "n_feature_names": 390,
+    "nan_count": 0,
+    "inf_count": 0,
+    "hog_dim": 324,
+    "zoning_dim": 64,
+    "aspect_ratio_dim": 1,
+    "euler_number_dim": 1,
+    "dynamic_feature_dim": 390,
+    "mean_aspect_ratio_minus": 6.4391,
+    "mean_aspect_ratio_one": 0.3571,
+    "mean_euler_zero": 0.6786,
+    "mean_euler_eight": -0.375,
+    "mean_euler_one": 1.1059,
+    "dataset_32x32_ensure_max_abs_diff": 0.0,
+    "dataset_vs_segmented_crop_cosine_mean": 0.9517,
+    "dataset_vs_segmented_crop_pairs": 141
+  }
+}

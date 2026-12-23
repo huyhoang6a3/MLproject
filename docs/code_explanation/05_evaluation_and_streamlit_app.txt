@@ -1,0 +1,118 @@
+================================================================================
+NHÓM 05: ĐÁNH GIÁ TOÀN DIỆN PIPELINE VÀ ỨNG DỤNG STREAMLIT DEMO
+Phạm vi:
+  - src/evaluation/__init__.py
+  - src/evaluation/pipeline_eval.py
+  - app/streamlit_app.py
+================================================================================
+
+--------------------------------------------------------------------------------
+1. FILE: src/evaluation/__init__.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Export các hàm đánh giá cấp 2 & cấp 3 cùng hàm tạo ảnh minh họa từ `pipeline_eval`.
+  Docstring gốc: "End-to-end evaluation, segmentation benchmarking, and error analysis utilities."
+`__all__`:
+  `evaluate_level2_oracle_structure`, `evaluate_level2_segmentation`,
+  `evaluate_level3_end_to_end`, `generate_e2e_figures`, `run_all_evaluations`.
+
+--------------------------------------------------------------------------------
+2. FILE: src/evaluation/pipeline_eval.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Đánh giá toàn diện hệ thống trên tập `test` CROHME (487 biểu thức tổng cộng;
+  171 biểu thức hợp lệ `all_in_label_set == 1` gồm 155 không dính nét và 16 dính nét;
+  316 biểu thức chứa ký tự ngoài từ điển OOV) theo 3 cấp độ tách bạch hoàn toàn.
+  Docstring gốc: "End-to-end evaluation, segmentation benchmarking, and figure generation for CROHME test split."
+
+Hằng số:
+  - `DISCONNECTED_TARGET_CLASSES = ("=", "i", r"\div", r"\leq", r"\geq", r"\neq")`
+
+Các hàm hỗ trợ khớp & thống kê:
+  - `_bbox_iou(b1, b2)`: tính IoU hộp `(x, y, w, h)`.
+  - `_match_boxes_optimal(gt_boxes, pred_boxes)`: dùng thuật toán Hungarian (`scipy.optimize.linear_sum_assignment`) tối ưu ghép cặp 1-1 theo tổng IoU lớn nhất, trả về danh sách match `(gi, pi, iou > 0)` và `gt_ious`.
+  - `_load_test_dataset(dataset_root)` & `_eligibility_summary(test_exprs)`: đọc biểu thức và symbol `test`, phân loại 487 / 171 / 155 / 16 / 316.
+  - `_DetectionAccumulator`: tích lũy Precision, Recall, F1 tại ngưỡng IoU >= 0.50 và >= 0.70, Mean/Median IoU, thống kê phương pháp tiền xử lý và luật gom nhóm.
+  - `_evaluate_special_grouping_for_expr`:
+      * Đo độ chính xác gom nhóm riêng cho 6 lớp đứt nét (`=`, `i`, `\div`, `\leq`, `\geq`, `\neq`), cả tổng thể lẫn riêng trường hợp nhiều thành phần liên thông (`multi_component_gt_count`).
+      * Đo tỷ lệ bảo toàn không gom nhầm ruột căn thức `\sqrt` (`sqrt_non_merging_rate`, `inner_radicand_separate_rate`).
+  - `_has_nested_fraction(latex)` & `_classify_gt_constructs(gt_raw)`: phân loại biểu thức theo 11 nhóm cấu trúc (`fractions`, `nested_fractions`, `superscripts`, `subscripts`, `sup_sub`, `radicals`, `integrals`, `summations`, `integrals_summations`, `limits`, `groups`).
+  - `_summarize_sympy_results(results)`: tổng hợp tỷ lệ `latex_parse_ok`, `expr_conversion_ok`, `computation_success` và đếm riêng `success`/`failed`/`unsupported`/`not_run` cho 4 phép toán.
+  - `_categorize_e2e_error(...)`: gán nhãn nguyên nhân lỗi chính cho mỗi biểu thức sai:
+    `"correct"`, `"touching_segmentation_failure"`, `"segmentation_or_grouping_mismatch"`,
+    `"symbol_classification_error"`, `"latex_syntax_invalid"`,
+    `"spatial_or_normalization_mismatch"`, `"sympy_parse_boundary"`, `"spatial_or_ambiguity_shift"`.
+
+3 đường đánh giá chính:
+  1. `evaluate_level2_segmentation(dataset_root, out_path="results/level2_segmentation_eval.json")`:
+     Đánh giá tiền xử lý + phân đoạn + gom nhóm trên 6 lát cắt (`all_test` 487, `non_touching_test` 426, `touching_test` 61, `eligible_test` 171, `eligible_non_touching` 155, `eligible_touching` 16), cùng báo cáo gom nhóm đứt nét và không gom `\sqrt`.
+  2. `evaluate_level2_oracle_structure(dataset_root, out_path="results/level2_oracle_structure_eval.json")`:
+     Đánh giá `SpatialAnalyzer` + `latex_generator` + `SymPyEngine` bằng nhãn & bbox GT trên 171 biểu thức hợp lệ (phân tách 155 không dính và 16 dính nét), ghi nhận cả `oracle_expr_rate` (chuẩn hóa) và `strict_raw_match_rate` (nguyên văn) cùng danh sách các trường hợp lệch.
+  3. `evaluate_level3_end_to_end(dataset_root, checkpoint_path, out_json_path, out_csv_path, oov_sample_size=50)`:
+     - Warm-up predictor trước khi đo thời gian.
+     - Chạy trọn gói từ ảnh -> `SymbolPredictor` -> `SpatialAnalyzer` -> LaTeX -> `SymPyEngine` trên toàn bộ 171 biểu thức hợp lệ.
+     - Tính nhận dạng ký tự IoU>=0.50 (`symbol_recognition_rate`, `conditional_symbol_accuracy_given_matched`), `expr_rate_normalized`, `expr_rate_strict_raw`, `latex_valid_rate`, độ trễ từng bước (`avg`, `median`, `p95`), phân rã lỗi, top 25 cặp nhầm ký tự và nhật ký gỡ nhập nhằng.
+     - Chạy riêng mẫu chẩn đoán 50 biểu thức OOV (`oov_diagnostic_sample`) — tuyệt đối không trộn vào 171 biểu thức chuẩn.
+     - Xuất `results/level3_end_to_end_eval.json` và `results/level3_predictions.csv` (`utf-8-sig`).
+
+  4. `generate_e2e_figures(...)` & `_draw_gallery(...)`:
+     Chọn tối đa 6 ca thành công đa dạng cấu trúc và 6 ca lỗi đại diện các nhóm lỗi, vẽ bbox dự đoán (xanh lá/xanh dương) và bbox GT (đỏ nét đứt với ca lỗi) tạo 2 file ảnh:
+     - `results/figures/e2e_success_examples.png`
+     - `results/figures/e2e_error_analysis.png`
+  5. `run_all_evaluations(...)` & `main()`: chạy liên hoàn cả 3 cấp độ và sinh hình ảnh.
+
+--------------------------------------------------------------------------------
+3. FILE: app/streamlit_app.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Ứng dụng web demo cục bộ bằng Streamlit cho phép người dùng chọn mẫu biểu thức
+  thực từ CROHME test (`data/custom_test/manifest.json`) hoặc tải ảnh lên (PNG/JPG/BMP),
+  chuyển đổi qua lại giữa 4 mô hình Classical ML, so sánh chế độ Predicted End-to-End
+  và Oracle Structure Mode, và quan sát trực quan 8 giai đoạn xử lý.
+  Docstring gốc: "Local Streamlit demonstration app for Group 3 Classical ML HMER."
+
+Cấu hình & Hằng số:
+  - `MODEL_OPTIONS`: 5 lựa chọn ánh xạ tới `models/best_model.joblib`, `svm_rbf.joblib`,
+    `logistic_regression.joblib`, `knn.joblib`, `decision_tree.joblib`.
+  - `MODE_PREDICTED = "Predicted End-to-End Pipeline"`
+  - `MODE_ORACLE = "Oracle Structure Mode"`
+  - `_GROUP_RULE_COLORS`: bảng màu RGB riêng cho từng `group_rule` (`single`, `equal_sign`, `neq_symbol`, `div_symbol`, `inequality_bar`, `i_dot`, `broken_stroke`, `multiletter_merge`, `oracle_gt`).
+
+Các hàm xử lý & bảo vệ đầu vào:
+  - `decode_uploaded_image_bytes(raw_bytes) -> tuple[np.ndarray | None, str | None]`:
+    kiểm tra file rỗng, gọi `Image.open(...).verify()` chống file hỏng, composite RGBA
+    lên nền trắng (255,255,255), kiểm tra kích thước tối thiểu `>= 4x4`. Không bao giờ ném ngoại lệ ra UI.
+  - `is_blank_image(image, prep=None) -> bool`:
+    phát hiện ảnh trắng/đồng nhất (`std < 2.0` hoặc `fg_mask` toàn False).
+  - Các hàm vẽ trực quan OpenCV:
+    `render_component_boxes` (bbox từng thành phần `c0, c1...`),
+    `render_region_boxes` (bbox sau gom nhóm tô màu theo `group_rule`),
+    `render_prediction_overlay` (chèn lề trên 24px để ghi nhãn + confidence: xanh dương cho GT Oracle, xanh lá cho conf >= 0.70, cam cho conf < 0.70).
+  - `_build_oracle_predictions(annotations, fg_mask)`: chuyển annotation GT từ `DatasetLoader` thành `SymbolPrediction` (`model_id="oracle_gt"`, `confidence=1.0`) kèm crop 32x32 chuẩn hóa.
+  - Cache tài nguyên Streamlit:
+    `@st.cache_data`: `load_curated_manifest()`, `load_model_comparison_summary()`.
+    `@st.cache_resource`: `get_predictor()`, `get_dataset_loader()`, `get_sympy_engine()`.
+
+Hàm lõi `run_hmer_pipeline(image, predictor, mode, oracle_annotations, gt_latex, sympy_variable, sympy_engine)`:
+  Chạy tuần tự 7 bước có đo thời gian từng giai đoạn (`timings_ms`) và cô lập lỗi theo trạng thái:
+    - `"oracle_unavailable"` nếu bật Oracle nhưng không có annotation (ví dụ ảnh upload).
+    - `"blank_image"` nếu không phát hiện mực tiền cảnh.
+    - `"no_symbols_detected"` nếu không còn vùng ký tự hợp lệ sau lọc nhiễu.
+    - `"structure_error"` nếu `SpatialAnalyzer` gặp ngoại lệ.
+    - `"ok"` khi hoàn tất tới LaTeX và SymPy; nếu có `gt_latex` thì so khớp chuẩn hóa (`exact_match`).
+
+Giao diện chính `main()`:
+  - Sidebar: chọn nguồn ảnh (Curated Test Sample / Upload Image), chọn Classifier Model,
+    chọn Recognition Mode (Predicted / Oracle), chọn biến mục tiêu SymPy (`Auto` hoặc `x, y, z, t, n, a, b, c`),
+    và hiển thị chỉ số Test Accuracy / Macro F1 của mô hình đang chọn.
+  - 5 thẻ metric tổng quan phía trên (`Pipeline Status`, `Active model_id`, `Components / Regions`, `Symbols Recognized`, `Total Time`).
+  - 8 Tab kiểm tra chi tiết:
+      1. `1. Original Image`: ảnh gốc + metadata JSON mẫu.
+      2. `2. Preprocessing`: `method_used`, ảnh grayscale, binary (0=ink, 255=bg), skeleton.
+      3. `3. Segmentation & Grouping`: so sánh song song bbox thô vs `SymbolRegion` + bảng metadata.
+      4. `4. Symbol Recognition`: ảnh overlay nhãn/confidence + bảng top-3 predictions + expander xem từng ảnh crop 32x32.
+      5. `5. 2D Spatial Tree`: `pretty_tree()`, `spatial_metadata` và `unresolved_or_ambiguous`.
+      6. `6. LaTeX Output`: trạng thái cú pháp hợp lệ/lỗi, mã LaTeX gốc & chuẩn hóa, render công thức `st.latex()`, so sánh khớp GT nếu là mẫu dataset.
+      7. `7. SymPy Analysis`: ô nhập LaTeX tùy chỉnh để thử nghiệm trực tiếp + 6 metric trạng thái (`latex_parse_ok`, `expr_conversion_ok`, 4 phép toán) + kết quả rút gọn/đạo hàm/tích phân/nghiệm/ma trận.
+      8. `8. Stage Timings`: bảng thời gian thực thi (ms) của từng giai đoạn.
+================================================================================

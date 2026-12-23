@@ -1,0 +1,131 @@
+================================================================================
+HƯỚNG DẪN ĐÓNG GÓI GITHUB VÀ TRIỂN KHAI MÔI TRƯỜNG SẠCH
+Dự án: Nhận dạng Biểu thức Toán học Viết tay bằng Classical ML (Group 3 HMER)
+================================================================================
+
+1. TỔNG QUAN CÁC TỆP ĐÓNG GÓI GITHUB (ĐÃ CHUẨN HÓA, 0 KÝ TỰ `#`)
+--------------------------------------------------------------------------------
+- `.gitignore`              : Loại trừ `.venv/`, `venv/`, `__pycache__/`,
+                              `*.py[cod]`, `.pytest_cache/`, `.mypy_cache/`,
+                              `dataset/`, `models/*.joblib`,
+                              `data/processed/symbol_features_cache.npz`,
+                              `.vscode/`, `.idea/`, `*.log`, `*.tmp`,
+                              `.DS_Store`, `Thumbs.db`.
+- `.gitattributes`          : Chuẩn hóa line-ending (`* text=auto eol=lf`) và
+                              đánh dấu tệp nhị phân (`*.png`, `*.jpg`, `*.jpeg`,
+                              `*.joblib`, `*.npz`).
+- `requirements.txt`        : 16 thư viện cốt lõi đã kiểm chứng với phiên bản
+                              ghim chính xác từ `.venv` (đã loại bỏ editable
+                              local path và các gói không liên quan).
+- `pyproject.toml`          : Metadata chuẩn PEP 621 (`group3-hmer-classical-ml`,
+                              `requires-python = ">=3.10"`, dependencies khớp
+                              `requirements.txt`, `[tool.pytest.ini_options]`).
+- `LICENSE`                 : Giấy phép MIT cho mã nguồn của Nhóm 3 kèm trích dẫn
+                              và điều khoản gốc của CROHME 2023 (CC BY-NC-SA 3.0)
+                              và HASYv2 (ODbL v1.0).
+- `models/.gitkeep`         : Tệp rỗng giữ thư mục `models/` tồn tại trên GitHub
+                              khi `models/*.joblib` bị `.gitignore` bỏ qua.
+- `.github/workflows/ci.yml`: GitHub Actions CI (`ubuntu-latest`, Python `3.11`)
+                              cài `requirements.txt`, chạy kiểm tra cú pháp +
+                              0 `#` comment + 0 docstring trên `src/`, `app/`,
+                              `tests/`, và chạy `pytest tests/test_structure_latex_sympy.py -v`.
+
+2. KẾT QUẢ MÔ PHỎNG `.gitignore` & DUNG LƯỢNG REPOSITORY THỰC TẾ
+--------------------------------------------------------------------------------
+(Đo trực tiếp bằng script Python mô phỏng quy tắc `.gitignore` trên toàn bộ
+workspace sau khi hoàn tất Wave 4)
+
+- Tổng số tệp được Git theo dõi (tracked) : 87 tệp
+- Tổng dung lượng tracked                  : 3.25 MB (3,405,141 bytes)
+- Tệp tracked lớn nhất                     : results/figures/preprocessing_demo.png
+                                             (467,810 bytes = 456.85 KB = 0.45 MB)
+- So sánh giới hạn GitHub:
+  + Ngưỡng cảnh báo tệp đơn của GitHub     : 50 MB  (tệp lớn nhất: 0.45 MB -> đạt)
+  + Giới hạn cứng tệp đơn của GitHub       : 100 MB (tệp lớn nhất: 0.45 MB -> đạt)
+  + Khuyến nghị dung lượng repo GitHub     : < 1 GB (toàn repo: 3.25 MB    -> đạt)
+
+Danh sách các vùng dung lượng lớn đã được `.gitignore` loại trừ hoàn toàn:
+- `dataset/`                               : 37,689 tệp | 38.98 MB (dữ liệu gốc READ-ONLY)
+- `.venv/` (gồm cả cache nội bộ)           : 17,028 tệp | 705.68 MB (môi trường ảo Python)
+- `models/*.joblib`                        : 5 tệp      | 81.26 MB (checkpoint mô hình)
+- `data/processed/symbol_features_cache.npz`: 1 tệp     | 12.34 MB (cache vector đặc trưng)
+- `__pycache__/` (`src/app/tests`) & `.pytest_cache/`: 39 tệp | 0.96 MB (cache biên dịch/test)
+
+Lưu ý: Tệp `ke_hoach.md` (nếu có trong thư mục gốc cục bộ) có thể giữ hoặc xóa
+trước khi push tùy nhu cầu nội bộ nhóm; mã nguồn và toàn bộ báo cáo chính thức
+đều độc lập với tệp này.
+
+3. CÀI ĐẶT GIT TRÊN WINDOWS & ĐẨY REPOSITORY LÊN GITHUB
+--------------------------------------------------------------------------------
+Bước 1: Kiểm tra hoặc cài đặt Git trên Windows (PowerShell):
+  git --version
+  (Nếu chưa cài, chạy lệnh sau và mở lại PowerShell:)
+  winget install Git.Git
+
+Bước 2: Cấu hình thông tin tác giả Git (chỉ cần chạy một lần trên máy):
+  git config --global user.name "Ten Cua Ban"
+  git config --global user.email "email@example.com"
+
+Bước 3: Khởi tạo Git repository tại thư mục gốc dự án và kiểm tra trạng thái:
+  cd "path\to\MIP"
+  git init
+  git branch -M main
+  git status
+
+  * Kiểm tra bắt buộc trước khi commit: Trong đầu ra `git status`, KHÔNG được
+    xuất hiện `dataset/`, `.venv/`, `models/*.joblib`, `__pycache__/`, hay
+    `data/processed/symbol_features_cache.npz`. Phải thấy `models/.gitkeep`,
+    `.gitignore`, `.gitattributes`, `pyproject.toml`, `requirements.txt`,
+    `LICENSE`, `.github/workflows/ci.yml`, `src/`, `app/`, `tests/`, `docs/`,
+    `configs/`, `results/`, `README.md`, `PROJECT_STATUS.md`.
+
+Bước 4: Tạo commit đầu tiên và đẩy lên GitHub:
+  git add .
+  git status
+  git commit -m "Release Group 3 HMER Classical ML pipeline, docs, and GitHub packaging"
+  git remote add origin https://github.com/<USERNAME>/<REPO_NAME>.git
+  git push -u origin main
+
+4. TẢI LÊN MÔ HÌNH ĐÃ HUẤN LUYỆN DƯỚI DẠNG GITHUB RELEASE ASSET (TÙY CHỌN)
+--------------------------------------------------------------------------------
+Vì `models/*.joblib` (81.26 MB tổng cộng; `best_model.joblib` nặng 21.97 MB)
+không đưa vào Git history để giữ repo nhẹ (`~3.25 MB`), bạn có thể đính kèm
+`models/best_model.joblib` vào GitHub Release `v1.0.0`:
+
+Cách A — Qua GitHub CLI (`gh`):
+  gh release create v1.0.0 models/best_model.joblib `
+    --title "v1.0.0 - Group 3 HMER Classical ML" `
+    --notes "Trained RBF SVM best_model.joblib (Val Macro F1 = 0.9283, Test Acc = 0.9263, Test Macro F1 = 0.9019)."
+
+Cách B — Qua giao diện Web GitHub:
+  Vào mục Releases -> Draft a new release -> Tag `v1.0.0` -> kéo thả tệp
+  `models/best_model.joblib` vào phần Attach binaries -> Publish release.
+
+5. CLONE VÀ TÁI LẬP MÔI TRƯỜNG TRÊN MÁY SẠCH (REPRODUCE)
+--------------------------------------------------------------------------------
+Trên Linux / macOS:
+  git clone https://github.com/<USERNAME>/<REPO_NAME>.git
+  cd <REPO_NAME>
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  pytest tests/test_structure_latex_sympy.py -v
+
+Trên Windows PowerShell:
+  git clone https://github.com/<USERNAME>/<REPO_NAME>.git
+  cd <REPO_NAME>
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  $env:PYTHONIOENCODING = "utf-8"
+  pip install -r requirements.txt
+  pytest tests/test_structure_latex_sympy.py -v
+
+Để chạy đầy đủ toàn bộ pipeline, test suite (`58/58`) và ứng dụng Streamlit:
+  1. Đặt bộ dữ liệu `dataset_nhom3_v1` vào `dataset/dataset_nhom3_v1/`.
+  2. Tải `models/best_model.joblib` từ GitHub Release vào `models/` (hoặc huấn
+     luyện lại từ đầu bằng `python -m src.models.train`).
+  3. Chạy kiểm thử toàn phần:
+     python -m pytest tests/ -v
+  4. Khởi chạy giao diện Streamlit:
+     streamlit run app/streamlit_app.py
+================================================================================

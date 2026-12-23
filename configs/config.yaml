@@ -1,0 +1,83 @@
+project:
+  name: "Group 3 HMER Classical ML"
+  version: "1.0.0"
+  seed: 42
+  python_io_encoding: "utf-8"
+
+paths:
+  dataset_root: "dataset/dataset_nhom3_v1"
+  classes_csv: "dataset/dataset_nhom3_v1/classes.csv"
+  expressions_csv: "dataset/dataset_nhom3_v1/expressions.csv"
+  symbols_csv: "dataset/dataset_nhom3_v1/symbols.csv"
+  processed_dir: "data/processed"
+  custom_test_dir: "data/custom_test"
+  results_dir: "results"
+  figures_dir: "results/figures"
+  models_dir: "models"
+
+data:
+  total_defined_classes: 52
+  active_num_classes: 51
+  excluded_class_ids: [38]
+  excluded_classes:
+    - class_id: 38
+      latex: "\\ln"
+      class_name: "38_ln"
+      reason: "0 samples in CROHME2023 and HASYv2"
+  symbol_image_size: [32, 32]
+  ink_pixel_value: 0
+  bg_pixel_value: 255
+  ink_threshold: 128
+  splits: ["train", "val", "test"]
+  augmentation:
+    train_only: true
+    target_min_per_class: 140
+    rotation_deg_range: [-6.0, 6.0]
+    translation_px_range: [-2, 2]
+    scale_range: [0.92, 1.08]
+    morph_prob: 0.35
+    seed: 42
+
+preprocessing:
+  min_component_area: 6
+  border_margin: 2
+  adaptive_block_size: 31
+  adaptive_c: 12
+  norm_size: 32
+
+features:
+  hog:
+    orientations: 9
+    pixels_per_cell: [8, 8]
+    cells_per_block: [2, 2]
+    block_norm: "L2-Hys"
+    expected_dims: 324
+  zoning:
+    grid: [8, 8]
+    expected_dims: 64
+  aspect_ratio_dims: 1
+  euler_number_dims: 1
+  total_dims: 390
+
+models:
+  seed: 42
+  cv_strategy: "StratifiedGroupKFold"
+  cv_folds: 5
+  group_column: "writer"
+  class_weight: "balanced"
+  algorithms:
+    - "logistic_regression"
+    - "knn"
+    - "decision_tree"
+    - "svm_rbf"
+
+structure:
+  min_fraction_horizontal_overlap: 0.25
+  superscript_y_ratio: 0.35
+  subscript_y_ratio: 0.65
+  enable_ambiguity_resolution: true
+
+symbolic:
+  backend: "antlr4"
+  timeout_seconds: 5
+  allow_eval_fallback: false

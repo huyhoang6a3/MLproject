@@ -1,0 +1,178 @@
+{
+  "split": "val",
+  "filter": "all_in_label_set == 1",
+  "test_split_touched": false,
+  "oracle_mode": "ground_truth_labels_and_bboxes",
+  "n_expressions": 193,
+  "exact_match_count": 175,
+  "oracle_exact_match_rate": 0.9067,
+  "latex_valid_count": 193,
+  "latex_valid_rate": 1.0,
+  "sympy_parse_count": 183,
+  "sympy_parse_rate": 0.9482,
+  "sympy_computation_success_count": 170,
+  "sympy_computation_success_rate": 0.8808,
+  "construct_breakdown": {
+    "fractions": {
+      "total": 56,
+      "exact": 54,
+      "latex_valid": 56,
+      "sympy_parse": 53,
+      "exact_match_rate": 0.9643,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 0.9464
+    },
+    "sup_sub": {
+      "total": 75,
+      "exact": 60,
+      "latex_valid": 75,
+      "sympy_parse": 69,
+      "exact_match_rate": 0.8,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 0.92
+    },
+    "radicals": {
+      "total": 18,
+      "exact": 18,
+      "latex_valid": 18,
+      "sympy_parse": 18,
+      "exact_match_rate": 1.0,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    },
+    "integrals_summations": {
+      "total": 10,
+      "exact": 8,
+      "latex_valid": 10,
+      "sympy_parse": 8,
+      "exact_match_rate": 0.8,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 0.8
+    },
+    "limits": {
+      "total": 1,
+      "exact": 0,
+      "latex_valid": 1,
+      "sympy_parse": 1,
+      "exact_match_rate": 0.0,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    },
+    "groups": {
+      "total": 53,
+      "exact": 42,
+      "latex_valid": 53,
+      "sympy_parse": 52,
+      "exact_match_rate": 0.7925,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 0.9811
+    }
+  },
+  "sample_mismatches": [
+    {
+      "expr_id": "c23_form_011_E85",
+      "gt_latex": "\\beta = x_3 y_3 - x_1 y_1",
+      "gt_normalized": "\\beta=x_{3}y_{3}-x_{1}y_{1}",
+      "pred_latex": "\\beta=x_{3y_{3}}-x1y1",
+      "pred_normalized": "\\beta=x_{3y_{3}}-x1y1"
+    },
+    {
+      "expr_id": "c23_form_5_169_E844",
+      "gt_latex": "x_{12}+x_{23}+x_{31}=0",
+      "gt_normalized": "x_{12}+x_{23}+x_{31}=0",
+      "pred_latex": "x12+x_{23}+x_{31}=0",
+      "pred_normalized": "x12+x_{23}+x_{31}=0"
+    },
+    {
+      "expr_id": "c23_form_5_187_E935",
+      "gt_latex": "\\sin(\\theta_1+\\theta_2+\\theta_3)=0",
+      "gt_normalized": "\\sin(\\theta_{1}+\\theta_{2}+\\theta_{3})=0",
+      "pred_latex": "\\sin(\\theta 1+\\theta 2+\\theta 3)=0",
+      "pred_normalized": "\\sin(\\theta 1+\\theta 2+\\theta 3)=0"
+    },
+    {
+      "expr_id": "c23_form_5_203_E1013",
+      "gt_latex": "\\int_0^1 dt y(t)=0",
+      "gt_normalized": "\\int_{0}^{1}dty(t)=0",
+      "pred_latex": "\\int_{0}^{1}dt_{y}(t)=0",
+      "pred_normalized": "\\int_{0}^{1}dt_{y}(t)=0"
+    },
+    {
+      "expr_id": "c23_form_5_204_E1018",
+      "gt_latex": "\\frac{n(2n-1)(2n+1)}{3}",
+      "gt_normalized": "\\frac{n(2n-1)(2n+1)}{3}",
+      "pred_latex": "\\frac{n(2n^{-}1)(2n+1)}{3}",
+      "pred_normalized": "\\frac{n(2n^{-}1)(2n+1)}{3}"
+    },
+    {
+      "expr_id": "c23_form_5_249_E1242",
+      "gt_latex": "(2n_c-n_f+2) 2^{n_f-1}",
+      "gt_normalized": "(2n_{c}-n_{f}+2)2^{n_{f}-1}",
+      "pred_latex": "(2n_{c}-nf+2)2^{nf-1}",
+      "pred_normalized": "(2n_{c}-nf+2)2^{nf-1}"
+    },
+    {
+      "expr_id": "c23_form_5_251_E1253",
+      "gt_latex": "x(\\lambda)=\\lim_{n\\rightarrow\\infty}x_{n}(\\lambda)",
+      "gt_normalized": "x(\\lambda)=\\lim_{n\\rightarrow\\infty}x_{n}(\\lambda)",
+      "pred_latex": "x(\\lambda)=\\lim_{n\\rightarrow\\infty}xn(\\lambda)",
+      "pred_normalized": "x(\\lambda)=\\lim_{n\\rightarrow\\infty}xn(\\lambda)"
+    },
+    {
+      "expr_id": "c23_form_5_653_E3261",
+      "gt_latex": "f(-1)^f + (f-1)(-1)^{f-1} = (-1)^f",
+      "gt_normalized": "f(-1)^{f}+(f-1)(-1)^{f-1}=(-1)^{f}",
+      "pred_latex": "f(-1)^{f}+(f-1)(-1)^{f-1}=(-1)f",
+      "pred_normalized": "f(-1)^{f}+(f-1)(-1)^{f-1}=(-1)f"
+    },
+    {
+      "expr_id": "c23_form_5_775_E3873",
+      "gt_latex": "4 \\times(35+1) = 144",
+      "gt_normalized": "4\\times(35+1)=144",
+      "pred_latex": "4\\times 3(5+1)=144",
+      "pred_normalized": "4\\times 3(5+1)=144"
+    },
+    {
+      "expr_id": "c23_form_5_786_E3927",
+      "gt_latex": "y_{10} y_{6} = y_{9} y_{12} y_{10} y_{5} = y_{9} y_{11}",
+      "gt_normalized": "y_{10}y_{6}=y_{9}y_{12}y_{10}y_{5}=y_{9}y_{11}",
+      "pred_latex": "y_{10}y_{6}=y_{9}y_{12}y_{10y_{5}}=y_{9}y_{11}",
+      "pred_normalized": "y_{10}y_{6}=y_{9}y_{12}y_{10y_{5}}=y_{9}y_{11}"
+    },
+    {
+      "expr_id": "c23_form_5_f_176_E879",
+      "gt_latex": "-x_1 \\leq x  <   x_1",
+      "gt_normalized": "-x_{1}\\leq x<x_{1}",
+      "pred_latex": "-x_{1}\\leq x\\leq x_{1}",
+      "pred_normalized": "-x_{1}\\leq x\\leq x_{1}"
+    },
+    {
+      "expr_id": "c23_form_5_f_182_E910",
+      "gt_latex": "z^1=x^2+ix^3",
+      "gt_normalized": "z^{1}=x^{2}+ix^{3}",
+      "pred_latex": "z^{1}=x^{2}+ix3",
+      "pred_normalized": "z^{1}=x^{2}+ix3"
+    },
+    {
+      "expr_id": "c23_form_5_f_187_E935",
+      "gt_latex": "\\sin(\\theta_1+\\theta_2+\\theta_3)=0",
+      "gt_normalized": "\\sin(\\theta_{1}+\\theta_{2}+\\theta_{3})=0",
+      "pred_latex": "\\sin(\\theta 1+\\theta 2+\\theta 3)=0",
+      "pred_normalized": "\\sin(\\theta 1+\\theta 2+\\theta 3)=0"
+    },
+    {
+      "expr_id": "c23_form_5_f_203_E1013",
+      "gt_latex": "\\int_0^1 dt y(t)=0",
+      "gt_normalized": "\\int_{0}^{1}dty(t)=0",
+      "pred_latex": "\\int_{0}^{1}dt_{y}(t)=0",
+      "pred_normalized": "\\int_{0}^{1}dt_{y}(t)=0"
+    },
+    {
+      "expr_id": "c23_form_5_f_204_E1018",
+      "gt_latex": "\\frac{n(2n-1)(2n+1)}{3}",
+      "gt_normalized": "\\frac{n(2n-1)(2n+1)}{3}",
+      "pred_latex": "\\frac{n^{(2n-1)(2n+1)}}{3}",
+      "pred_normalized": "\\frac{n^{(2n-1)(2n+1)}}{3}"
+    }
+  ]
+}

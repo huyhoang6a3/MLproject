@@ -1,0 +1,188 @@
+================================================================================
+NHÓM 02: TIỀN XỬ LÝ ẢNH, PHÂN ĐOẠN, GOM NHÓM KÝ TỰ VÀ TRÍCH XUẤT ĐẶC TRƯNG
+Phạm vi:
+  - src/preprocessing/__init__.py
+  - src/preprocessing/image_processor.py
+  - src/preprocessing/segmentation.py
+  - src/preprocessing/component_grouping.py
+  - src/features/__init__.py
+  - src/features/feature_extractor.py
+  - src/features/phase2_validation.py
+================================================================================
+
+--------------------------------------------------------------------------------
+1. FILE: src/preprocessing/__init__.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Export các cấu trúc dữ liệu và hàm chính của giai đoạn tiền xử lý, phân đoạn và
+  gom nhóm ký tự.
+  Docstring gốc: "Preprocessing, connected-component segmentation, and symbol grouping."
+`__all__`: `ComponentInfo`, `SymbolRegion`, `ensure_symbol_32x32`,
+`extract_connected_components`, `get_component_bboxes`, `group_disconnected_components`,
+`load_image`, `normalize_symbol_to_32x32`, `preprocess_expression_image`.
+
+--------------------------------------------------------------------------------
+2. FILE: src/preprocessing/image_processor.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Đọc ảnh từ file/PIL/numpy, chuẩn hóa cực tính (nền sáng - mực tối), nhị phân hóa
+  thích ứng theo điều kiện ánh sáng, tạo khung xương và chuẩn hóa crop ký tự về
+  32x32 đồng nhất tuyệt đối với tập huấn luyện.
+  Docstring gốc: "Image loading, binarization, polarity normalization, and 32x32 symbol normalization."
+
+Biến toàn cục:
+  - `_CROSS = ndi.generate_binary_structure(2, 1)`: cấu trúc chữ thập 4-liên thông dùng để giãn nét (`binary_dilation`).
+
+Các hàm nội bộ & công khai:
+  - `_to_uint8_array(image) -> np.ndarray`: chuyển bool/float(0..1)/int về uint8 [0..255].
+  - `_to_grayscale_uint8(image) -> np.ndarray`: chuyển mảng 2D/3D/4D thành ảnh xám 2D uint8; nếu là RGBA (4 kênh) thì alpha-composite lên nền trắng (255).
+  - `load_image(path_or_array) -> np.ndarray`: nạp ảnh từ `str`/`Path`, `PIL.Image`, hoặc `np.ndarray`; ghép ảnh RGBA lên nền trắng, giữ nguyên ảnh xám `L`/`1` hoặc chuyển sang `RGB` uint8.
+  - `_detect_inverted_polarity(gray) -> bool`:
+      Kiểm tra ảnh có bị đảo cực tính (chữ trắng/sáng trên nền tối) hay không:
+      * Nếu `median(gray) >= 128.0` -> trả `False`.
+      * Tính nền cục bộ bằng `cv2.medianBlur` với kích thước nhân `k` lẻ trong [15..31].
+      * So sánh số điểm sáng vượt trội (`gray - local_bg > 20`) với điểm tối (`local_bg - gray > 20`), kết hợp ngưỡng `percentile(75) < 110` hoặc tỷ lệ `bright_spikes > 1.25 * dark_dips` khi `med < 115`.
+  - `_estimate_background_variation(gray) -> tuple[float, float]`:
+      Đóng hình thái học (`MORPH_CLOSE` elip) để xóa nét mực tối, rồi làm mờ Gaussian để ước lượng độ lệch chuẩn nền (`bg_std`) và dải phân vị `p95 - p5` (`bg_range`).
+  - `preprocess_expression_image(image, config=None) -> dict[str, Any]`:
+      Pipeline tiền xử lý ảnh biểu thức:
+      1. Sao chép bản gốc, chuyển sang grayscale và tự động đảo cực tính nếu `auto_invert=True` và phát hiện nền tối.
+      2. Khử nhiễu `GaussianBlur(3x3, sigmaX=0.5)`.
+      3. Nếu ảnh đồng nhất (`std < 2.0`) -> trả `fg_mask` toàn `False`, `method_used = "empty_uniform"`.
+      4. Ngược lại, kiểm tra biến thiên nền (`bg_std > 15.0` hoặc `bg_range > 30.0`):
+         - Nếu nền đều (hoặc `threshold_method == "otsu"`): lấy ngưỡng `min(threshold_otsu, median - 25.0)` -> `method_used = "otsu_median"`.
+         - Nếu có bóng đổ/ánh sáng không đều: dùng `cv2.adaptiveThreshold(..., ADAPTIVE_THRESH_GAUSSIAN_C, THRESH_BINARY_INV, block_size, C=14)`, sau đó lọc bỏ hạt nhiễu diện tích `< adaptive_min_speck` (mặc định 4) nhưng vẫn giữ các dấu chấm hợp lệ -> `method_used = "adaptive_gaussian"`.
+         - Nếu có đảo cực tính, gắn hậu tố `_inverted` vào `method_used`.
+      5. Tạo `binary_uint8` (0=ink, 255=bg) và `skeleton` (`skimage.morphology.skeletonize`).
+      Trả về dict gồm 7 khóa: `original`, `grayscale`, `denoised`, `fg_mask`, `binary_uint8`, `skeleton`, `method_used`.
+  - `_crop_to_fg_mask(fg_or_gray_crop) -> np.ndarray`: chuyển crop bool/float/uint8 về mặt nạ bool (`True = ink`).
+  - `normalize_symbol_to_32x32(fg_or_gray_crop) -> np.ndarray`:
+      Tái hiện chính xác hàm `norm32` trong `dataset/dataset_nhom3_v1/tools/build_dataset.py`:
+      * Nếu rỗng -> trả ảnh trắng toàn 255 cỡ (32, 32).
+      * Cắt khít theo vùng có mực (`ys.min():ys.max()+1, xs.min():xs.max()+1`).
+      * Tính kích thước giữ tỷ lệ về khung 32x32 (`nh, nw`) và khung 64x64 (`size64`).
+      * Nếu cạnh lớn `>= 64`: skeletonize trực tiếp rồi resize `Image.BOX` về `size64`.
+      * Nếu cạnh lớn `< 64`: phóng lên `size64` bằng `Image.BILINEAR` trước rồi mới skeletonize (tránh gãy nét).
+      * Giãn nét bằng cấu trúc chữ thập 4-liên thông (`_CROSS`), resize `Image.BOX` về `(nw, nh)`, lấy ngưỡng `>= 0.25` (fallback `> 0` nếu rỗng).
+      * Căn giữa vào khung `(32, 32)` và chuyển về quy ước `0 = mực đen, 255 = nền trắng`.
+  - `ensure_symbol_32x32(img) -> np.ndarray`:
+      Đảm bảo bất kỳ ảnh đầu vào nào cũng ra đúng `(32, 32)` uint8 với `0=ink, 255=bg` (nếu khác 32x32 thì gọi `normalize_symbol_to_32x32`; nếu đang bị đảo nền tối thì lật `255 - u8`).
+
+--------------------------------------------------------------------------------
+3. FILE: src/preprocessing/segmentation.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Tách các thành phần 8-liên thông từ mặt nạ tiền cảnh `fg_mask` và lọc bỏ nhiễu
+  cũng như viền ảnh scan.
+  Docstring gốc: "Connected-component segmentation for binary expression foreground masks."
+
+Dataclass `ComponentInfo`:
+  - `comp_id: int`: ID duy nhất được đánh số sau khi sắp xếp.
+  - `bbox: tuple[int, int, int, int]`: hộp giới hạn `(x, y, w, h)`.
+  - `area: int`: số pixel mực trong thành phần.
+  - `centroid: tuple[float, float]`: tọa độ trọng tâm `(cx, cy)` trong hệ tọa độ ảnh.
+  - `mask: np.ndarray`: mặt nạ nhị phân cục bộ kích thước `(h, w)` kiểu `bool`.
+
+Các hàm:
+  - `extract_connected_components(fg_mask, min_area=6, border_margin=2) -> list[ComponentInfo]`:
+      * Xóa vùng biên dày `border_margin` ở 4 cạnh (nếu kích thước ảnh đủ lớn > `2*border_margin + 4`).
+      * Gắn nhãn 8-liên thông (`scipy.ndimage.label` với ma trận `3x3` toàn True `_CONN8`).
+      * Tính diện tích bằng `ndi.sum_labels` và lát cắt bằng `ndi.find_objects`, loại bỏ thành phần có `area < min_area`.
+      * Sắp xếp theo `(x, y, -area)` (từ trái sang phải, trên xuống dưới) và trả về danh sách `ComponentInfo`.
+  - `get_component_bboxes(fg_mask, min_area=6, border_margin=2) -> list[tuple[int, int, int, int]]`:
+      Hàm tiện ích trả về chỉ danh sách `(x, y, w, h)`.
+
+--------------------------------------------------------------------------------
+4. FILE: src/preprocessing/component_grouping.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Gom các thành phần rời rạc thuộc cùng một ký hiệu toán học (như `=`, `i`, `\div`,
+  `\leq`, `\geq`, `\neq`, nét bị đứt gãy) thành các `SymbolRegion`, đồng thời TUYỆT ĐỐI
+  không gom nhầm ký tự nằm bên trong một hộp chứa khác (như radicand trong `\sqrt`).
+  Docstring gốc: "Geometric grouping of disconnected connected components into candidate symbols."
+
+Dataclass `SymbolRegion`:
+  - `bbox: tuple[int, int, int, int]` (`x, y, w, h`)
+  - `component_ids: list[int]`
+  - `mask: np.ndarray` (`(h, w)` bool)
+  - `normalized_32x32: np.ndarray` (`(32, 32)` uint8, 0=ink, 255=bg)
+  - `group_rule: str`
+  - `metadata: dict[str, Any]` (`group_rule`, `num_components`, `area`, `centroid`, `tight_aspect_ratio`)
+
+Các hàm bổ trợ hình học:
+  - `_horiz_overlap`, `_vert_overlap`, `_bbox_gap`: tính độ chồng lấn ngang/dọc và khoảng hở giữa 2 bbox.
+  - `_is_horizontal_bar(comp, median_h)`: rộng >= 6px, tỷ lệ `w/h >= 1.6`, và `h <= max(16, 0.58 * median_h)`.
+  - `_is_small_dot(comp, median_h, max_ref_w=None)`: kích thước max <= `max(14, 0.48 * median_h)`, tỷ lệ `max_dim/min_dim <= 2.8`.
+  - `_has_intervening_component(top_comp, bot_comp, components, exclude_ids)`: kiểm tra có thành phần nào chắn giữa hai thành phần theo chiều dọc và chồng lấn ngang không (tránh gom thanh phân số thành `=` hoặc dấu chấm ngang qua gạch phân số thành `i`).
+  - `_has_component_closely_below(bar, components, exclude_ids, max_gap)`: kiểm tra có thành phần nằm sát dưới thanh ngang (tránh gom nhầm tử số `<` + gạch phân số thành `\leq`).
+  - `_min_pixel_distance(c1, c2)`: dùng `scipy.spatial.distance.cdist` tính khoảng cách Euclidean tối thiểu giữa tập pixel mực (lấy mẫu đều tối đa 400 điểm để giữ tốc độ O(N)).
+  - `_is_enclosing_container(outer, inner)`: phát hiện `outer` bao trùm theo chiều ngang >= 60% bề rộng `inner` và rộng gấp >= 2 lần `inner` -> bảo vệ chống gom nhầm `\sqrt` với biểu thức bên dưới.
+
+Hàm chính `group_disconnected_components(components, image_shape=None, config=None) -> list[SymbolRegion]`:
+  Thực thi theo đúng thứ tự ưu tiên 5 bước trên tập thành phần chưa dùng (`used`):
+    1. `div_symbol` (`\div`): tìm thanh ngang có 1 chấm nhỏ căn giữa phía trên và 1 chấm nhỏ phía dưới, không có thành phần chắn giữa.
+    2. `equal_sign` (`=`) & `neq_symbol` (`\neq`): ghép cặp 2 thanh ngang có tỷ lệ chiều rộng >= `0.45`, chồng lấn X >= `0.45`, khoảng hở hợp lý và không có vật chắn giữa. Nếu có thêm một nét chéo (không phải thanh ngang) cắt ngang qua cặp thanh ngang thì gom 3 thành phần thành `neq_symbol`.
+    3. `inequality_bar` (`\leq`, `\geq`): thành phần dạng nêm (`<` hoặc `>`) nằm ngay phía trên thanh ngang, chồng lấn X >= 0.45, không có vật chắn giữa và KHÔNG có thành phần nằm sát dưới thanh ngang.
+    4. `i_dot` (`i`): chấm nhỏ nằm phía trên thân dọc cao (không phải thanh ngang), căn thẳng trục X và không có thành phần chắn giữa.
+    5. `broken_stroke` / `single`: dùng Union-Find gom các thành phần còn lại có `_min_pixel_distance <= broken_gap_px` (mặc định 3.0 px) nếu không vi phạm `_is_enclosing_container`. Nhóm > 1 thành phần gắn nhãn `"broken_stroke"`, 1 thành phần gắn `"single"`.
+  Cuối cùng dựng `SymbolRegion` (kết hợp mask, gọi `normalize_symbol_to_32x32`, tính `metadata` với `tight_aspect_ratio`) và sắp xếp theo `(x, y)`.
+
+--------------------------------------------------------------------------------
+5. FILE: src/features/__init__.py
+--------------------------------------------------------------------------------
+Mục đích: Export `SymbolFeatureExtractor`.
+Docstring gốc: "Feature extraction for 32x32 normalized mathematical symbol images."
+
+--------------------------------------------------------------------------------
+6. FILE: src/features/feature_extractor.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Bộ trích xuất đặc trưng tương thích `scikit-learn` (`BaseEstimator`, `TransformerMixin`)
+  tính động kích thước đầu ra dựa trên tham số cấu hình (mặc định 390 chiều).
+  Docstring gốc: "Sklearn-compatible dynamic feature extractor for 32x32 symbol images."
+
+Lớp `SymbolFeatureExtractor(BaseEstimator, TransformerMixin)`:
+  Tham số `__init__`:
+    - `orientations: int = 9`
+    - `pixels_per_cell: tuple[int, int] = (8, 8)`
+    - `cells_per_block: tuple[int, int] = (2, 2)`
+    - `zoning_grid: tuple[int, int] = (8, 8)`
+    - `ink_threshold: int = 128`
+
+  Các phương thức:
+    - `_compute_feature_dims()`: chạy thử `skimage.feature.hog` trên ảnh 32x32 giả để tính chính xác `hog_dim` (324), `zoning_dim` (`r*c` = 64), `aspect_ratio_dim` (1), `euler_dim` (1), `feature_dim` (390).
+    - `feature_dim` (property): trả về tổng số chiều động.
+    - `fit(X, y=None)`: stateless, trả về `self`.
+    - `_normalize_batch(X)`: chấp nhận ảnh đơn `(32, 32)`, ma trận phẳng `(N, 1024)`, tensor `(N, H, W)`, `(N, H, W, C)` hoặc iterable bất kỳ; đưa từng ảnh qua `ensure_symbol_32x32`.
+    - `extract_single(img_32x32) -> np.ndarray`:
+        1. HOG trên cường độ mực chuẩn hóa `[0.0=nền, 1.0=mực]` với `block_norm="L2-Hys"`.
+        2. Zoning: mật độ pixel mực (`img < ink_threshold`) trên lưới `zoning_grid` (tối ưu bằng `reshape.mean` nếu 32 chia hết cho số ô, ngược lại dùng `np.linspace`).
+        3. Tight Aspect Ratio: đo `fg_w / max(fg_h, 1.0)` trên bounding box khít của vùng mực (tránh trả về hằng số 32/32=1.0). Nếu ảnh trắng trả 1.0.
+        4. Euler Number: `skimage.measure.euler_number(fg, connectivity=2)` (= số thành phần 8-liên thông trừ số lỗ 4-liên thông; ví dụ `1` -> 1.0, `0` -> 0.0, `8` -> -1.0; ảnh trắng -> 0.0).
+        5. Ghép nối và xử lý `nan_to_num` để bảo đảm luôn hữu hạn (`np.isfinite`).
+    - `transform(X) -> np.ndarray`: trả về ma trận `(N, feature_dim)` kiểu `float64` (hoặc `(0, feature_dim)` nếu rỗng).
+    - `extract_with_metadata(X) -> dict[str, Any]`: trả về `features`, `feature_dim` và `metadata` chi tiết.
+    - `get_feature_names_out(input_features=None) -> np.ndarray`: trả về mảng tên đặc trưng `hog_0..`, `zone_r_c`, `aspect_ratio`, `euler_number`.
+
+--------------------------------------------------------------------------------
+7. FILE: src/features/phase2_validation.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Kiểm định chất lượng toàn bộ Phase 2 CHỈ trên tập `val` của CROHME2023 (tuyệt đối
+  không đụng tập `test` trong lúc tinh chỉnh/kiểm định) và sinh 2 ảnh minh họa.
+  Docstring gốc: "Phase 2 validation on CROHME train/val splits and demo figure generation. Strictly avoids touching the `test` split during calibration and validation."
+
+Các hàm:
+  - `_bbox_iou(b1, b2)`: tính IoU giữa hai bbox `(x, y, w, h)`.
+  - `_load_val_metadata(dataset_root)`: lọc biểu thức `split == "val"` và `n_touching == 0` cùng bảng ký tự `val`.
+  - `benchmark_val_segmentation_and_grouping(dataset_root, max_exprs=100)`:
+    chạy tiền xử lý + phân đoạn + gom nhóm + trích đặc trưng trên 100 biểu thức `val`, tính `mean_iou`, `median_iou`, `recall_iou_0_50`, `recall_iou_0_70`, kiểm tra đặc trưng hợp lệ không NaN/Inf.
+  - `validate_val_symbol_features(dataset_root, max_symbols=1000)`:
+    kiểm định `SymbolFeatureExtractor` trên tối đa 1,000 ảnh ký tự 32x32 của tập `val`, kiểm tra ý nghĩa hình học (`aspect_ratio` của `-` vs `1`, `euler_number` của `0`, `8`, `1`), tính bất biến `ensure_symbol_32x32` và độ tương đồng cosine giữa ảnh ký tự chuẩn trong dataset với crop cắt tự động từ biểu thức.
+  - `generate_preprocessing_demo(dataset_root, out_path)`:
+    tạo `results/figures/preprocessing_demo.png` so sánh 3 trường hợp trên ảnh `val`: ảnh sạch gốc, ảnh bóng đổ giả lập (`grad 1.0 -> 0.42`), và ảnh đảo cực tính (`255 - img`).
+  - `generate_grouping_demo(dataset_root, out_path)`:
+    tạo `results/figures/grouping_demo.png` so sánh bbox thành phần thô vs `SymbolRegion` sau gom nhóm cho các biểu thức chứa `\sqrt`, `=`, `i`, `\leq`.
+  - `run_phase2_validation(dataset_root="dataset/dataset_nhom3_v1")`:
+    chạy toàn bộ các bước trên và xuất báo cáo `results/phase2_feature_validation.json`.
+================================================================================

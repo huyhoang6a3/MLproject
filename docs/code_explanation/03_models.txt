@@ -1,0 +1,145 @@
+================================================================================
+NHÓM 03: HUẤN LUYỆN, ĐÁNH GIÁ VÀ SUY LUẬN MÔ HÌNH CLASSICAL ML
+Phạm vi:
+  - src/models/__init__.py
+  - src/models/train.py
+  - src/models/evaluate.py
+  - src/models/predict.py
+================================================================================
+
+--------------------------------------------------------------------------------
+1. FILE: src/models/__init__.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Cung cấp giao diện export thống nhất cho module `src.models`, sử dụng cơ chế nạp
+  lười (`__getattr__` kết hợp `TYPE_CHECKING`) cho các thành phần trong `train.py`
+  và `evaluate.py` để khi chạy ứng dụng/suy luận không kéo theo matplotlib/seaborn
+  không cần thiết.
+  Docstring gốc: "Classical ML training, inference, and evaluation for Group 3 HMER."
+`__all__`:
+  `AugmentedStratifiedGroupKFold`, `HARD_CONFUSION_PAIRS`, `MODEL_IDS`,
+  `SymbolPrediction`, `SymbolPredictor`, `build_model_specs`,
+  `build_or_load_feature_cache`, `evaluate_all_models`, `train_and_select_models`.
+
+--------------------------------------------------------------------------------
+2. FILE: src/models/train.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Trích xuất và lưu cache đặc trưng `.npz`, thực thi Cross-Validation 5-fold phân
+  tầng theo nhóm người viết không rò rỉ (`AugmentedStratifiedGroupKFold`), tìm kiếm
+  siêu tham số qua `GridSearchCV` cho 4 thuật toán Classical ML, chọn mô hình tốt
+  nhất chỉ dựa trên CV + Val Macro F1 và lưu checkpoint `.joblib`.
+  Docstring gốc: "Leakage-free classical ML training, writer-grouped CV, and model selection."
+
+Hằng số:
+  - `DEFAULT_CACHE_PATH = Path("data/processed/symbol_features_cache.npz")`
+  - `DEFAULT_MODELS_DIR = Path("models")`
+  - `DEFAULT_RESULTS_DIR = Path("results")`
+  - `TARGET_MIN_PER_CLASS = 140`
+  - `N_CV_SPLITS = 5`
+  - `MODEL_IDS = ("logistic_regression", "knn", "decision_tree", "svm_rbf")`
+
+Lớp `AugmentedStratifiedGroupKFold(BaseCrossValidator)`:
+  Mục đích & Thuật toán chống rò rỉ:
+    - Trong bộ dữ liệu kết hợp `[X_orig (n_orig mẫu gốc), X_aug (n_aug mẫu tăng cường)]`:
+    - Chỉ phân chia tập `n_orig` mẫu gốc bằng `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)` nhóm theo `writer`.
+    - Ở mỗi fold `(tr_orig, va_orig)`:
+        * Tập validation `va_orig` giữ nguyên 100% là ảnh thật từ những người viết chưa từng xuất hiện trong tập train của fold đó (không chứa mẫu tăng cường).
+        * Chỉ những mẫu tăng cường có `parent_train_idx` thuộc `tr_orig` mới được gộp vào `tr_idx` của fold đó (`aug_mask = np.isin(self.parent_train_idx, tr_orig_arr)`).
+    - Tham số: `n_splits`, `n_orig`, `parent_train_idx`, `shuffle`, `random_state`.
+    - Phương thức: `get_n_splits()`, `split(X, y, groups)`.
+
+Các hàm chính:
+  - `build_or_load_feature_cache(dataset_root, cache_path, target_min_per_class=140, seed=42, force_rebuild=False)`:
+      * Nếu cache `.npz` tồn tại, đủ 14 khóa bắt buộc và `feature_dim` khớp với `SymbolFeatureExtractor().feature_dim` (390) -> nạp nhanh từ đĩa.
+      * Ngược lại: nạp ảnh `train` (24,078), `val` (5,425), `test` (4,449), tạo `X_aug_imgs` + `parent_train_idx` cho lớp thiểu số trên `train`, trích xuất đặc trưng 390 chiều cho cả 4 khối, kiểm tra đồng nhất số chiều, đóng gói metadata nguồn gốc và lưu nén `np.savez_compressed`.
+  - `build_model_specs(seed=42) -> dict[str, dict[str, Any]]`:
+      Định nghĩa 4 `sklearn.pipeline.Pipeline` (mọi bước `StandardScaler` và `PCA` đều nằm TRONG Pipeline để fit độc lập bên trong từng fold CV) và lưới `param_grid`:
+      1. `logistic_regression`: `StandardScaler` -> `LogisticRegression(solver="lbfgs", max_iter=1000, class_weight="balanced", random_state=seed)` (lưu ý tương thích scikit-learn 1.9 không truyền `multi_class` đã bị gỡ). Lưới: `clf__C`: `[0.1, 1.0, 5.0]`.
+      2. `knn`: `StandardScaler` -> `PCA(random_state=seed)` -> `KNeighborsClassifier()`. Lưới: `pca__n_components`: `[80, 140, 200]`, `clf__n_neighbors`: `[3, 5, 7]`, `clf__weights`: `["distance"]`, `clf__metric`: `["euclidean", "cosine"]`.
+      3. `decision_tree`: `StandardScaler` -> `DecisionTreeClassifier(class_weight="balanced", random_state=seed)`. Lưới: `criterion`: `["gini", "entropy"]`, `max_depth`: `[18, 28, None]`, `min_samples_split`: `[2, 5]`, `min_samples_leaf`: `[1, 3]`, `ccp_alpha`: `[0.0, 0.0005]`.
+      4. `svm_rbf`: `StandardScaler` -> `PCA(random_state=seed)` -> `SVC(kernel="rbf", decision_function_shape="ovo", class_weight="balanced", cache_size=1000, probability=False, random_state=seed)`. Lưới: `pca__n_components`: `[120, 180]`, `clf__C`: `[2.0, 5.0, 10.0]`, `clf__gamma`: `["scale", 0.005]`.
+         (Đặt `probability=False` khi GridSearchCV để tăng tốc gấp nhiều lần vì không phải chạy Platt scaling 5-fold nội bộ cho mọi tổ hợp siêu tham số.)
+  - `_compute_classification_metrics(y_true, y_pred)`: tính `accuracy`, `macro_precision`, `macro_recall`, `macro_f1`.
+  - `_serialize_cv_results(cv_results)`: chuẩn hóa bảng xếp hạng ứng viên GridSearchCV.
+  - `_verify_cv_folds_no_leakage(cv, X_comb, y_comb, writers_comb, n_orig)`: kiểm toán mọi fold, khẳng định `va_idx < n_orig` và giao tập writer giữa train/val bằng 0.
+  - `train_and_select_models(...)`:
+      * Chạy `GridSearchCV(..., scoring="f1_macro", cv=cv, n_jobs=n_jobs, refit=True)` lần lượt cho 4 mô hình.
+      * Riêng với `svm_rbf`, sau khi tìm được `best_params`, huấn luyện lại (`refit`) mô hình thắng trên toàn bộ `train + aug` với `probability=True` để có `predict_proba()` chuẩn xác.
+      * Đánh giá trên `X_val_feat` (tuyệt đối KHÔNG đụng `test`), kiểm tra shape `predict_proba` trên lát cắt 16 mẫu phải đúng `(16, 51)`.
+      * Lưu từng artifact `.joblib` (`models/<model_id>.joblib`) gồm `pipeline`, `active_class_ids`, `id_to_latex`, `feature_extractor_config`, thông số thời gian và chỉ số CV/Val.
+      * Chọn `best_model.joblib` theo thứ tự ưu tiên `(val_macro_f1, cv_macro_f1)` và xuất báo cáo `results/cv_gridsearch_results.json`.
+  - `main()`: CLI với `--dataset-root`, `--cache-path`, `--models-dir`, `--results-dir`, `--seed`, `--n-jobs`, `--force-rebuild-cache`.
+
+--------------------------------------------------------------------------------
+3. FILE: src/models/evaluate.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Đánh giá độc lập 4 mô hình đã huấn luyện trên tập `test` (4,449 ký tự chưa từng
+  đụng tới khi chọn mô hình), phân tích 4 cặp nhầm lẫn khó, đo độ trễ suy luận và
+  xuất báo cáo + 4 biểu đồ.
+  Docstring gốc: "Untouched test-set evaluation, hard-pair confusion analysis, and visualization."
+
+Hằng số:
+  - `HARD_CONFUSION_PAIRS`: 4 cặp ký tự dễ nhầm mục tiêu:
+    `(\partial, 2)`, `(\sum, E)`, `(\times, x)`, `(\int, f)`.
+  - `DISPLAY_NAMES`: tên hiển thị đẹp cho 4 mô hình.
+
+Các hàm:
+  - `_measure_inference_times(pipeline, X_test, single_n=200)`:
+    warm-up 1 mẫu, đo thời gian trung bình 1 mẫu (ms) trên 200 mẫu đầu và thời gian suy luận toàn bộ lô (4,449 mẫu) qua `predict_proba`.
+  - `_compute_hard_pair_confusion(cm, class_ids, id_to_latex)`:
+    tính số lượng và tỷ lệ nhầm hai chiều (`a -> b`, `b -> a`, tổng nhầm lẫn tương hỗ) từ ma trận nhầm lẫn 51x51.
+  - Các hàm vẽ biểu đồ (`Agg` backend):
+      * `_plot_model_comparison_bar`: biểu đồ cột so sánh CV Macro F1, Val Macro F1, Test Accuracy và Test Macro F1 của 4 mô hình.
+      * `_plot_confusion_matrix_best`: heatmap ma trận nhầm lẫn 51x51 chuẩn hóa theo hàng (recall) cho mô hình được chọn (`best_model`).
+      * `_plot_confusion_matrices_all4`: lưới 2x2 heatmap 51x51 so sánh cả 4 mô hình.
+      * `_plot_hard_pairs_confusion`: lưới 2x2 biểu đồ cột thể hiện tỷ lệ nhầm hai chiều của 4 cặp khó across 4 mô hình.
+  - `evaluate_all_models(cache_path, models_dir, results_dir)`:
+      * Nạp `X_test_feat`, `y_test` và từng checkpoint `.joblib`.
+      * Tính `test_accuracy`, `test_macro_precision`, `test_macro_recall`, `test_macro_f1`, `test_weighted_f1`, `confusion_matrix` và `classification_report` (lưu thành `.json` và `.txt` trong `results/classification_reports/`).
+      * Xuất `results/model_comparison.csv` (`utf-8-sig`), `results/model_comparison.json` và 4 file ảnh PNG trong `results/figures/`.
+  - `main()`: CLI với `--cache-path`, `--models-dir`, `--results-dir`.
+
+--------------------------------------------------------------------------------
+4. FILE: src/models/predict.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Thực hiện suy luận trực tiếp (live inference) từ ảnh ký tự 32x32, batch ảnh,
+  danh sách `SymbolRegion` hoặc toàn bộ ảnh biểu thức toán học thông qua checkpoint
+  `.joblib` đã lưu.
+  Docstring gốc: "Live symbol & expression inference using trained classical ML pipelines."
+
+Hằng số:
+  - `DEFAULT_CHECKPOINT_PATH = Path("models/best_model.joblib")`
+  - `MULTILETTER_FUNCTION_LABELS = frozenset({r"\sin", r"\cos", r"\lim"})`
+
+Dataclass `SymbolPrediction`:
+  Kết quả phân loại chuẩn hóa cho từng ký tự:
+  - `bbox: tuple[int, int, int, int]` (`x, y, w, h`)
+  - `label: str` (chuỗi LaTeX dự đoán cao nhất)
+  - `class_id: int`
+  - `confidence: float` (xác suất lớp cao nhất)
+  - `class_probabilities: dict[str, float]` (phân bố xác suất 51 lớp)
+  - `top_k: list[tuple[str, float]]` (top k dự đoán giảm dần)
+  - `model_id: str`
+  - `normalized_32x32: np.ndarray | None`
+  - `group_rule: str = "single"`
+  - `metadata: dict[str, Any]`
+
+Lớp `SymbolPredictor`:
+  Khởi tạo (`checkpoint_path, top_k=5, enable_multiletter_merge=True, merge_min_confidence=0.60`):
+    - Nạp checkpoint `.joblib` (hỗ trợ cả dạng dict đầy đủ lẫn pipeline thuần); phục hồi `feature_extractor_config` và `id_to_latex` (fallback sang `LabelMapper` nếu thiếu).
+    - Khởi tạo `SymbolFeatureExtractor` khớp đúng cấu hình đã huấn luyện.
+    - Xác định thứ tự `self.classes_` và `self.class_labels` từ `pipeline.classes_`.
+
+  Các phương thức:
+    - `_probs_to_prediction(...)`: chuẩn hóa tổng xác suất về 1.0 (fallback đồng đều nếu tổng <= 0 hoặc không hữu hạn), sắp xếp `mergesort`, tạo `SymbolPrediction` với `top_k`.
+    - `predict_symbol(img_32x32, bbox=(0,0,32,32), group_rule="single", metadata=None)`: chuẩn hóa 32x32, trích đặc trưng live và trả về 1 `SymbolPrediction`.
+    - `predict_batch(imgs_32x32, bboxes=None, group_rules=None)`: dự đoán theo lô trong 1 lần gọi `transform` + `predict_proba`.
+    - `_can_merge_horizontally(window)`: kiểm tra cửa sổ 2-3 `SymbolRegion` cạnh nhau có phải ứng viên hàm chữ ghép (`\sin`, `\cos`, `\lim`) không: không chứa toán tử gom (`div`, `=`, `neq`, `inequality`), chiều cao đồng đều (`min_h/max_h >= 0.42`, `total_h <= 1.9 * med_h`), khoảng cách ngang nhỏ và chồng lấn Y hợp lý, tổng bề rộng >= `1.35 * total_h`.
+    - `_merge_region_mask(window, fg_mask)`: gộp mask của cửa sổ và chuẩn hóa 32x32.
+    - `_apply_multiletter_merge(regions, base_preds, fg_mask)`: duyệt trái-sang-phải thử cửa sổ 3 rồi 2 vùng; bỏ qua nếu chứa toán tử/ngoặc có độ tin cậy >= 0.45 hoặc các mảnh rời đã rất tự tin (`mean_frag_conf >= 0.88`). Chỉ hợp nhất nếu ảnh gộp dự đoán ra `\sin`/`\cos`/`\lim` với xác suất >= `merge_min_confidence` (0.60) và vượt trội hơn trung bình các mảnh rời.
+    - `predict_regions(regions, fg_mask=None)`: phân loại toàn bộ `SymbolRegion`, sau đó gọi `_apply_multiletter_merge` nếu bật.
+    - `predict_from_image(image, config=None) -> dict[str, Any]`: chạy trọn gói `load_image` -> `preprocess_expression_image` -> `extract_connected_components` -> `group_disconnected_components` -> `predict_regions`, trả về dict gồm `predictions`, `regions`, `components`, `preprocessing`, `model_id` và số lượng từng bước.
+================================================================================

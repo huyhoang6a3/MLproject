@@ -1,0 +1,130 @@
+{
+  "dataset_root": "dataset\\dataset_nhom3_v1",
+  "classes": {
+    "total_defined": 52,
+    "active_count": 51,
+    "excluded": [
+      {
+        "class_id": 38,
+        "latex": "\\ln",
+        "class_name": "38_ln",
+        "reason": "0 samples in CROHME2023 and HASYv2"
+      }
+    ]
+  },
+  "symbols": {
+    "total_rows_in_csv": 40977,
+    "in_label_set_rows": 34791,
+    "valid_32x32_images": 33952,
+    "touching_symbols_without_32x32_image": 839,
+    "by_split": {
+      "train": {
+        "count": 24078,
+        "crohme_count": 21307,
+        "hasy_count": 2771,
+        "num_writers": 395,
+        "num_active_classes_present": 51
+      },
+      "val": {
+        "count": 5425,
+        "crohme_count": 5189,
+        "hasy_count": 236,
+        "num_writers": 50,
+        "num_active_classes_present": 51
+      },
+      "test": {
+        "count": 4449,
+        "crohme_count": 3793,
+        "hasy_count": 656,
+        "num_writers": 84,
+        "num_active_classes_present": 51
+      }
+    }
+  },
+  "expressions": {
+    "total_expressions": 3727,
+    "all_in_label_set_total": 1298,
+    "by_split": {
+      "train": {
+        "count": 2640,
+        "all_in_label_set_count": 934,
+        "non_touching_all_in_label_set_count": 874,
+        "num_writers": 202
+      },
+      "val": {
+        "count": 600,
+        "all_in_label_set_count": 193,
+        "non_touching_all_in_label_set_count": 178,
+        "num_writers": 24
+      },
+      "test": {
+        "count": 487,
+        "all_in_label_set_count": 171,
+        "non_touching_all_in_label_set_count": 155,
+        "num_writers": 34
+      }
+    }
+  },
+  "class_imbalance": {
+    "min_total_class": {
+      "class_id": 35,
+      "class_name": "35_lim",
+      "total": 44
+    },
+    "max_total_class": {
+      "class_id": 24,
+      "class_name": "24_minus",
+      "total": 3298
+    },
+    "median_total_per_class": 346.0,
+    "mean_total_per_class": 665.7254901960785,
+    "imbalance_ratio_total": 74.95454545454545,
+    "min_train_samples_active": 27,
+    "classes_below_100_total": [
+      "18_omega",
+      "22_nabla",
+      "26_div",
+      "35_lim"
+    ],
+    "classes_below_140_train": [
+      "17_lambda",
+      "18_omega",
+      "20_Delta_hoa",
+      "21_partial",
+      "22_nabla",
+      "26_div",
+      "28_neq",
+      "29_leq",
+      "30_geq",
+      "35_lim",
+      "36_sin",
+      "37_cos",
+      "43_u",
+      "47_E_hoa"
+    ]
+  },
+  "integrity_checks": {
+    "writer_overlap": {
+      "symbols": {
+        "train_val": 0,
+        "train_test": 0,
+        "val_test": 0
+      },
+      "expressions": {
+        "train_val": 0,
+        "train_test": 0,
+        "val_test": 0
+      },
+      "zero_leakage_verified": true
+    },
+    "image_readability": {
+      "verified": true,
+      "checked_symbol_images": 33952,
+      "unreadable_symbol_images": [],
+      "checked_expression_images": 3727,
+      "unreadable_expression_images": [],
+      "all_images_readable": true
+    }
+  },
+  "custom_test_curated_count": 25
+}

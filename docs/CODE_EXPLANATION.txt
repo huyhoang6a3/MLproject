@@ -1,0 +1,161 @@
+================================================================================
+TÀI LIỆU GIẢI THÍCH MÃ NGUỒN CHI TIẾT - HỆ THỐNG HMER NHÓM 3 (CLASSICAL ML)
+Handwritten Mathematical Expression Recognition (HMER) - Python + Classical ML
+================================================================================
+
+1. MỤC ĐÍCH CỦA BỘ TÀI LIỆU NÀY
+--------------------------------------------------------------------------------
+Toàn bộ 34 file Python (.py) trong `src/`, `app/`, và `tests/` đã được loại bỏ
+toàn bộ chú thích `#` (comments) và chuỗi tài liệu `"""..."""` / `'''...'''`
+(docstrings) theo quy chuẩn đóng gói mã nguồn sạch. Bộ tài liệu tiếng Việt dạng
+plain-text UTF-8 này lưu trữ đầy đủ toàn bộ kiến thức thiết kế, kiến trúc, giải
+thuật, thông số, hàm/lớp, quy ước dữ liệu, xử lý ngoại lệ (edge cases) và toàn
+bộ nội dung các docstring/comment gốc trước khi tách.
+
+2. TỔNG QUAN KIẾN TRÚC & LUỒNG XỬ LÝ END-TO-END (PIPELINE FLOW)
+--------------------------------------------------------------------------------
+Hệ thống giải quyết bài toán Nhận dạng Biểu thức Toán học Viết tay (HMER) hoàn
+toàn bằng Classical Machine Learning + Thị giác máy tính cổ điển + Phân tích cấu
+trúc 2D đệ quy + SymPy (không dùng Deep Learning), gồm 7 giai đoạn nối tiếp:
+
+  [Đầu vào: Ảnh biểu thức toán viết tay (PNG/JPG/BMP hoặc ndarray)]
+       |
+       v
+  (Giai đoạn 1) Tiền xử lý ảnh - `src/preprocessing/image_processor.py`
+       - Chuẩn hóa ảnh RGBA/RGB/Grayscale về 2D uint8.
+       - Tự động phát hiện ảnh đảo cực tính (chữ trắng trên nền tối) -> đảo về
+         quy ước chuẩn: mực đen (0), nền trắng (255).
+       - Khử nhiễu GaussianBlur (sigma=0.5).
+       - Tự động chọn Otsu + Median (nền đều) hoặc Adaptive Gaussian Thresholding
+         (bóng đổ / ánh sáng không đều, kèm lọc hạt nhiễu nhỏ).
+       - Tạo mặt nạ tiền cảnh `fg_mask` (bool), `binary_uint8` (0=ink, 255=bg)
+         và `skeleton` (ảnh khung xương hình thái học).
+       |
+       v
+  (Giai đoạn 2) Phân đoạn thành phần liên thông - `src/preprocessing/segmentation.py`
+       - Xóa nhiễu viền scan (`border_margin=2`).
+       - Trích xuất thành phần 8-liên thông (`scipy.ndimage.label` với ma trận 3x3).
+       - Lọc bỏ hạt nhiễu diện tích < `min_area=6`.
+       - Trả về danh sách `ComponentInfo` sắp xếp từ trái sang phải, trên xuống dưới.
+       |
+       v
+  (Giai đoạn 3) Gom nhóm ký tự đứt nét theo hình học - `src/preprocessing/component_grouping.py`
+       - Gom các thành phần rời rạc thuộc cùng một ký tự theo 6 luật hình học:
+         1. `div_symbol` (\div): thanh ngang + chấm tròn ở trên và dưới.
+         2. `equal_sign` (=) và `neq_symbol` (\neq): 2 thanh ngang xếp chồng (+ gạch chéo).
+         3. `inequality_bar` (\leq, \geq): dấu < hoặc > nằm trên thanh ngang.
+         4. `i_dot` (i): chấm nhỏ phía trên nét sổ đứng, không có thanh ngang ngăn giữa.
+         5. `broken_stroke`: các mảnh nét gãy có khoảng cách pixel <= 3.0 px.
+         6. Bảo vệ không gom nhầm ruột căn thức (`\sqrt`) hoặc vùng chứa lồng nhau.
+       - Chuẩn hóa từng vùng ký tự (`SymbolRegion`) về kích thước 32x32 uint8
+         (`norm32` tương thích 100% với `build_dataset.py` của dataset).
+       |
+       v
+  (Giai đoạn 4) Trích xuất đặc trưng & Phân loại Classical ML
+       - `src/features/feature_extractor.py` (`SymbolFeatureExtractor`):
+         Trích xuất vector đặc trưng động (mặc định 390 chiều):
+         * HOG (orientations=9, pixels_per_cell=(8,8), cells_per_block=(2,2), L2-Hys): 324 chiều
+         * Zoning mật độ mực lưới 8x8: 64 chiều
+         * Tight Aspect Ratio (tỷ lệ rộng/cao vùng mực khít, không phải 32/32): 1 chiều
+         * Euler Number (số thành phần 8-liên thông trừ số lỗ 4-liên thông): 1 chiều
+       - `src/models/predict.py` (`SymbolPredictor`):
+         * Chạy pipeline sklearn đã huấn luyện (`models/best_model.joblib`, mặc định SVM RBF + PCA).
+         * Hỗ trợ hợp nhất hàm nhiều chữ cái (`\sin`, `\cos`, `\lim`) nếu chuỗi 2-3 vùng
+           cạnh nhau cho xác suất hàm cao hơn các mảnh rời.
+         * Đầu ra: danh sách `SymbolPrediction` chứa `bbox`, `label`, `class_id`,
+           `confidence`, `class_probabilities` (51 lớp), `top_k`, `model_id`.
+       |
+       v
+  (Giai đoạn 5) Tái tạo cây cấu trúc không gian 2D - `src/structure/spatial_analyzer.py`
+       - Gỡ nhập nhằng dựa vào ngữ cảnh & `top_k` cho 4 cặp hay nhầm:
+         `\partial` <-> `2`, `\sum` <-> `E`, `\times` <-> `x`, `\int` <-> `f`.
+       - Thu gọn đệ quy các cấu trúc lồng nhau ngoài cùng trước: dấu ngoặc/ma trận/định thức
+         (`GroupNode` / `MatrixNode`), phân số (`FractionNode`), căn thức (`SquareRootNode`).
+       - Phân tích dãy ngang (`SequenceNode`), toán tử lớn (`IntegralNode`, `SummationNode`,
+         `LimitNode`) và chỉ số trên/dưới (`SuperscriptNode`, `SubscriptNode`, `SubSupNode`).
+       - Đầu ra: cây `ExprNode` (`src/structure/expression_tree.py`) + `spatial_metadata` + log gỡ nhập nhằng.
+       |
+       v
+  (Giai đoạn 6) Sinh mã LaTeX & Kiểm tra cú pháp - `src/latex/latex_generator.py`
+       - Duyệt cây `ExprNode` thành chuỗi LaTeX sạch (`generate_latex`).
+       - Kiểm tra cú pháp ngoặc, lệnh hợp lệ, `\left`/`\right`, `\begin`/`\end`, đối số
+         `\frac`/`\sqrt`/`^`/`_` và toán tử treo (`validate_latex_syntax`).
+       - Chuẩn hóa LaTeX phục vụ so khớp đánh giá `ExpRate` (`normalize_latex_for_eval`).
+       |
+       v
+  (Giai đoạn 7) Phân tích & Tính toán Biểu tượng SymPy - `src/symbolic/sympy_engine.py`
+       - Parse an toàn bằng `antlr4` (`sympy.parsing.latex.parse_latex`), không dùng `eval()`.
+       - Hỗ trợ parsing riêng cho ma trận & định thức (`bmatrix`, `pmatrix`, `vmatrix`, `Bmatrix`).
+       - Tách bạch trạng thái lỗi theo từng tầng: `latex_validation` -> `sympy_parse` -> `computation`.
+       - Thực hiện rút gọn (`simplify`), tính trị biểu thức/tích phân/tổng/giới hạn, đạo hàm,
+         nguyên hàm, giải phương trình/bất phương trình, hạng & định thức ma trận.
+
+3. BỘ DỮ LIỆU & QUY ƯỚC TỪ VỰNG (51 LỚP HOẠT ĐỘNG)
+--------------------------------------------------------------------------------
+- Nguồn dữ liệu: `dataset/dataset_nhom3_v1/` (kết hợp CROHME 2023 + HASYv2).
+- Tổng số lớp định nghĩa trong `classes.csv`: 52 lớp.
+- Lớp bị loại: `class_id = 38` (`class_name = 38_ln`, `latex = \ln`) do có 0 mẫu
+  trong cả CROHME 2023 và HASYv2.
+- Số lớp hoạt động (active vocabulary): 51 lớp.
+- Tổng số ảnh ký tự 32x32 hợp lệ: 33,952 ảnh (Train: 24,078 | Val: 5,425 | Test: 4,449).
+- Tổng số biểu thức CROHME: 3,727 biểu thức (1,298 biểu thức có `all_in_label_set == 1`,
+  trong đó tập `test` có 487 biểu thức toàn phần và 171 biểu thức hợp lệ trong từ điển:
+  155 không dính nét `n_touching == 0` và 16 dính nét `n_touching > 0`).
+- Quy ước ảnh ký tự 32x32: `uint8`, nét mực = `0` (đen), nền = `255` (trắng).
+- Chống rò rỉ dữ liệu theo người viết (Writer-disjoint): 0 người viết trùng nhau giữa
+  `train`, `val`, `test`, và trong 5-fold CV tăng cường dữ liệu chỉ bơm mẫu tăng cường
+  vào tập train của từng fold.
+
+4. CẤU TRÚC THƯ MỤC & MỤC LỤC ĐẦY ĐỦ (34 FILE .PY + 1 FILE CONFIG)
+--------------------------------------------------------------------------------
+Chi tiết giải thích từng file nằm trong 6 file con thuộc `docs/code_explanation/`:
+
+[Nhóm 01] `docs/code_explanation/01_config_utils_data.txt` (1 YAML + 6 file .py)
+  1. `configs/config.yaml`                  : Cấu hình trung tâm (seed, đường dẫn, 51 lớp, tiền xử lý, HOG/Zoning, mô hình, cấu trúc, SymPy).
+  2. `src/__init__.py`                      : Khai báo package gốc `src` và phiên bản `0.1.0`.
+  3. `src/utils/__init__.py`                : Tiện ích chung (root path, seed cố định, đọc YAML, logger, tạo thư mục, đọc/ghi JSON UTF-8).
+  4. `src/data/__init__.py`                 : Export `LabelMapper` và `DatasetLoader`.
+  5. `src/data/label_mapping.py`            : Quản lý từ điển 51 lớp hoạt động, loại lớp 38, chuẩn hóa alias LaTeX, xuất `label_mapping.json`.
+  6. `src/data/dataset_loader.py`           : Nạp CSV/ảnh 32x32, ánh xạ annotation biểu thức, tăng cường dữ liệu chống rò rỉ theo fold.
+  7. `src/data/data_analysis.py`            : Phân tích Phase 1, kiểm tra trùng writer & ảnh hỏng, sinh manifest, CSV, biểu đồ phân bố/mẫu.
+
+[Nhóm 02] `docs/code_explanation/02_preprocessing_and_features.txt` (7 file .py)
+  8.  `src/preprocessing/__init__.py`       : Export các lớp và hàm tiền xử lý, phân đoạn, gom nhóm.
+  9.  `src/preprocessing/image_processor.py`: Nạp ảnh, phát hiện đảo cực tính, Otsu/Adaptive threshold, skeletonize, chuẩn hóa 32x32 (`norm32`).
+  10. `src/preprocessing/segmentation.py`   : Trích xuất thành phần 8-liên thông (`ComponentInfo`), lọc viền và nhiễu nhỏ.
+  11. `src/preprocessing/component_grouping.py`: Gom nhóm ký tự đứt nét (`div`, `=`, `\neq`, `\leq`/`\geq`, `i`, nét gãy), bảo vệ không gom `\sqrt`.
+  12. `src/features/__init__.py`            : Export `SymbolFeatureExtractor`.
+  13. `src/features/feature_extractor.py`   : Transformer chuẩn sklearn trích xuất đặc trưng động (HOG 324 + Zoning 64 + Aspect 1 + Euler 1 = 390).
+  14. `src/features/phase2_validation.py`   : Kiểm định Phase 2 chỉ trên tập `val` (IoU segmentation/grouping, parity đặc trưng, ảnh minh họa).
+
+[Nhóm 03] `docs/code_explanation/03_models.txt` (4 file .py)
+  15. `src/models/__init__.py`              : Export lười (lazy `__getattr__`) cho train/evaluate/predict để tránh import vòng hoặc nặng khi chạy inference.
+  16. `src/models/train.py`                 : Cache đặc trưng `.npz`, `AugmentedStratifiedGroupKFold` 5-fold chống rò rỉ, GridSearchCV 4 mô hình, chọn `best_model.joblib`.
+  17. `src/models/evaluate.py`              : Đánh giá trên tập `test` (4,449 ký tự), đo độ trễ, phân tích 4 cặp khó, xuất báo cáo và 4 biểu đồ.
+  18. `src/models/predict.py`               : Lớp `SymbolPredictor` & `SymbolPrediction`, dự đoán từng ký tự/batch/vùng/ảnh, gộp chữ cái `sin`/`cos`/`lim`.
+
+[Nhóm 04] `docs/code_explanation/04_structure_latex_sympy.txt` (8 file .py)
+  19. `src/structure/__init__.py`           : Export các lớp cây `ExprNode` và `SpatialAnalyzer`.
+  20. `src/structure/expression_tree.py`    : Định nghĩa 12 lớp nút cây biểu thức toán học 2D (`SymbolNode`, `FractionNode`, `MatrixNode`, ...).
+  21. `src/structure/spatial_analyzer.py`   : Bộ phân tích không gian 2D đệ quy + gỡ nhập nhằng ngữ cảnh (1,572 dòng).
+  22. `src/structure/dev_validation.py`     : Kiểm định Oracle trên tập `val` cho Phase 4 (Spatial + LaTeX + SymPy).
+  23. `src/latex/__init__.py`               : Export hàm sinh, kiểm tra và chuẩn hóa LaTeX.
+  24. `src/latex/latex_generator.py`        : Chuyển đổi cây `ExprNode` -> LaTeX, kiểm tra cú pháp chặt, chuẩn hóa so khớp `ExpRate`.
+  25. `src/symbolic/__init__.py`            : Export `SymPyEngine` và `SymPyResult`.
+  26. `src/symbolic/sympy_engine.py`        : Tích hợp SymPy an toàn qua `antlr4` + xử lý ma trận/định thức, tách bạch trạng thái từng phép toán.
+
+[Nhóm 05] `docs/code_explanation/05_evaluation_and_streamlit_app.txt` (3 file .py)
+  27. `src/evaluation/__init__.py`          : Export các hàm đánh giá cấp 2 & cấp 3 trong `pipeline_eval`.
+  28. `src/evaluation/pipeline_eval.py`     : Đánh giá toàn diện trên tập `test`: Level 2 Segmentation (487), Level 2 Oracle (171), Level 3 E2E (171 + 50 OOV), sinh ảnh minh họa.
+  29. `app/streamlit_app.py`                : Giao diện web Streamlit demo tương tác 8 tab, hỗ trợ chọn mẫu CROHME hoặc upload ảnh, chế độ Predicted và Oracle.
+
+[Nhóm 06] `docs/code_explanation/06_tests.txt` (6 file .py)
+  30. `tests/test_data.py`                  : Kiểm thử dữ liệu Phase 1, từ điển 51 lớp, 0 trùng writer, hợp đồng bản ghi, augmentation không rò rỉ.
+  31. `tests/test_preprocessing_features.py`: Kiểm thử tiền xử lý (Otsu/Adaptive/Inverted), chuẩn hóa 32x32, phân đoạn, gom nhóm và đặc trưng 390/động.
+  32. `tests/test_models.py`                : Kiểm thử cache đặc trưng, kiểm toán fold CV không rò rỉ, pipeline trong fold, chọn mô hình và artifact đánh giá.
+  33. `tests/test_structure_latex_sympy.py` : Kiểm thử cây biểu thức, 2D SpatialAnalyzer (phân số, căn, tích phân, tổng, lim, ma trận, gỡ nhập nhằng), LaTeX, SymPy.
+  34. `tests/test_end_to_end.py`            : Kiểm thử tích hợp có kiểm soát, 5 ảnh CROHME test thật end-to-end, ảnh trắng, và hợp đồng báo cáo JSON/CSV.
+  35. `tests/test_streamlit_app.py`         : Kiểm thử giao diện Streamlit qua `AppTest` không cần trình duyệt và các hàm hỗ trợ upload/pipeline.
+
+Tổng cộng: 1 file YAML (`configs/config.yaml`) + 34 file Python (`src/`: 27, `app/`: 1, `tests/`: 6).
+================================================================================

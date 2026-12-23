@@ -1,0 +1,898 @@
+{
+  "evaluated_at": "2026-12-04T20:05:51.330820+00:00",
+  "split": "test",
+  "path": "level2_oracle_structure",
+  "filter": "all_in_label_set == 1",
+  "oracle_mode": "ground_truth_labels_and_bboxes",
+  "eligibility_criteria": {
+    "total_test_expressions": 487,
+    "eligible_all_in_label_set": 171,
+    "eligible_non_touching": 155,
+    "eligible_touching": 16,
+    "excluded_oov_expressions": 316,
+    "all_test_non_touching": 426,
+    "all_test_touching": 61
+  },
+  "n_expressions": 171,
+  "exact_match_norm_count": 147,
+  "oracle_expr_rate": 0.8596,
+  "strict_raw_match_count": 75,
+  "strict_raw_match_rate": 0.4386,
+  "latex_valid_count": 171,
+  "latex_valid_rate": 1.0,
+  "sympy_latex_parse_ok_count": 171,
+  "sympy_latex_parse_ok_rate": 1.0,
+  "sympy_parse_count": 170,
+  "sympy_parse_rate": 0.9942,
+  "sympy_computation_success_count": 155,
+  "sympy_computation_success_rate": 0.9064,
+  "sympy_operations": {
+    "simplification": {
+      "success": 158,
+      "failed": 12,
+      "unsupported": 0,
+      "not_run": 1,
+      "success_rate_over_all": 0.924,
+      "success_rate_over_parsed": 0.9294,
+      "success_rate_over_applicable": 0.9294
+    },
+    "differentiation": {
+      "success": 70,
+      "failed": 0,
+      "unsupported": 88,
+      "not_run": 13,
+      "success_rate_over_all": 0.4094,
+      "success_rate_over_parsed": 0.4118,
+      "success_rate_over_applicable": 1.0
+    },
+    "integration": {
+      "success": 66,
+      "failed": 0,
+      "unsupported": 92,
+      "not_run": 13,
+      "success_rate_over_all": 0.386,
+      "success_rate_over_parsed": 0.3882,
+      "success_rate_over_applicable": 1.0
+    },
+    "solving": {
+      "success": 31,
+      "failed": 3,
+      "unsupported": 4,
+      "not_run": 133,
+      "success_rate_over_all": 0.1813,
+      "success_rate_over_parsed": 0.1824,
+      "success_rate_over_applicable": 0.9118
+    }
+  },
+  "sympy_error_stages": {
+    "computation": 15,
+    "sympy_parse": 1
+  },
+  "construct_breakdown": {
+    "fractions": {
+      "total": 52,
+      "exact": 44,
+      "strict_raw_exact": 29,
+      "latex_valid": 52,
+      "sympy_parse": 52,
+      "exact_match_rate": 0.8462,
+      "strict_raw_match_rate": 0.5577,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    },
+    "nested_fractions": {
+      "total": 0,
+      "exact": 0,
+      "strict_raw_exact": 0,
+      "latex_valid": 0,
+      "sympy_parse": 0,
+      "exact_match_rate": null,
+      "strict_raw_match_rate": null,
+      "latex_valid_rate": null,
+      "sympy_parse_rate": null
+    },
+    "superscripts": {
+      "total": 49,
+      "exact": 39,
+      "strict_raw_exact": 6,
+      "latex_valid": 49,
+      "sympy_parse": 49,
+      "exact_match_rate": 0.7959,
+      "strict_raw_match_rate": 0.1224,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    },
+    "subscripts": {
+      "total": 18,
+      "exact": 8,
+      "strict_raw_exact": 2,
+      "latex_valid": 18,
+      "sympy_parse": 17,
+      "exact_match_rate": 0.4444,
+      "strict_raw_match_rate": 0.1111,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 0.9444
+    },
+    "sup_sub": {
+      "total": 61,
+      "exact": 44,
+      "strict_raw_exact": 7,
+      "latex_valid": 61,
+      "sympy_parse": 60,
+      "exact_match_rate": 0.7213,
+      "strict_raw_match_rate": 0.1148,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 0.9836
+    },
+    "radicals": {
+      "total": 16,
+      "exact": 14,
+      "strict_raw_exact": 7,
+      "latex_valid": 16,
+      "sympy_parse": 16,
+      "exact_match_rate": 0.875,
+      "strict_raw_match_rate": 0.4375,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    },
+    "integrals": {
+      "total": 6,
+      "exact": 5,
+      "strict_raw_exact": 2,
+      "latex_valid": 6,
+      "sympy_parse": 6,
+      "exact_match_rate": 0.8333,
+      "strict_raw_match_rate": 0.3333,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    },
+    "summations": {
+      "total": 1,
+      "exact": 0,
+      "strict_raw_exact": 0,
+      "latex_valid": 1,
+      "sympy_parse": 1,
+      "exact_match_rate": 0.0,
+      "strict_raw_match_rate": 0.0,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    },
+    "integrals_summations": {
+      "total": 7,
+      "exact": 5,
+      "strict_raw_exact": 2,
+      "latex_valid": 7,
+      "sympy_parse": 7,
+      "exact_match_rate": 0.7143,
+      "strict_raw_match_rate": 0.2857,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    },
+    "limits": {
+      "total": 0,
+      "exact": 0,
+      "strict_raw_exact": 0,
+      "latex_valid": 0,
+      "sympy_parse": 0,
+      "exact_match_rate": null,
+      "strict_raw_match_rate": null,
+      "latex_valid_rate": null,
+      "sympy_parse_rate": null
+    },
+    "groups": {
+      "total": 38,
+      "exact": 32,
+      "strict_raw_exact": 13,
+      "latex_valid": 38,
+      "sympy_parse": 38,
+      "exact_match_rate": 0.8421,
+      "strict_raw_match_rate": 0.3421,
+      "latex_valid_rate": 1.0,
+      "sympy_parse_rate": 1.0
+    }
+  },
+  "stratified_by_touching": {
+    "non_touching_155": {
+      "n_expressions": 155,
+      "exact_match_norm_count": 135,
+      "oracle_expr_rate": 0.871,
+      "strict_raw_match_count": 66,
+      "strict_raw_match_rate": 0.4258,
+      "latex_valid_count": 155,
+      "latex_valid_rate": 1.0,
+      "sympy_latex_parse_ok_count": 155,
+      "sympy_latex_parse_ok_rate": 1.0,
+      "sympy_parse_count": 154,
+      "sympy_parse_rate": 0.9935,
+      "sympy_computation_success_count": 139,
+      "sympy_computation_success_rate": 0.8968,
+      "sympy_operations": {
+        "simplification": {
+          "success": 142,
+          "failed": 12,
+          "unsupported": 0,
+          "not_run": 1,
+          "success_rate_over_all": 0.9161,
+          "success_rate_over_parsed": 0.9221,
+          "success_rate_over_applicable": 0.9221
+        },
+        "differentiation": {
+          "success": 65,
+          "failed": 0,
+          "unsupported": 77,
+          "not_run": 13,
+          "success_rate_over_all": 0.4194,
+          "success_rate_over_parsed": 0.4221,
+          "success_rate_over_applicable": 1.0
+        },
+        "integration": {
+          "success": 61,
+          "failed": 0,
+          "unsupported": 81,
+          "not_run": 13,
+          "success_rate_over_all": 0.3935,
+          "success_rate_over_parsed": 0.3961,
+          "success_rate_over_applicable": 1.0
+        },
+        "solving": {
+          "success": 28,
+          "failed": 3,
+          "unsupported": 3,
+          "not_run": 121,
+          "success_rate_over_all": 0.1806,
+          "success_rate_over_parsed": 0.1818,
+          "success_rate_over_applicable": 0.9032
+        }
+      },
+      "sympy_error_stages": {
+        "computation": 15,
+        "sympy_parse": 1
+      },
+      "construct_breakdown": {
+        "fractions": {
+          "total": 42,
+          "exact": 37,
+          "strict_raw_exact": 23,
+          "latex_valid": 42,
+          "sympy_parse": 42,
+          "exact_match_rate": 0.881,
+          "strict_raw_match_rate": 0.5476,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "nested_fractions": {
+          "total": 0,
+          "exact": 0,
+          "strict_raw_exact": 0,
+          "latex_valid": 0,
+          "sympy_parse": 0,
+          "exact_match_rate": null,
+          "strict_raw_match_rate": null,
+          "latex_valid_rate": null,
+          "sympy_parse_rate": null
+        },
+        "superscripts": {
+          "total": 44,
+          "exact": 35,
+          "strict_raw_exact": 5,
+          "latex_valid": 44,
+          "sympy_parse": 44,
+          "exact_match_rate": 0.7955,
+          "strict_raw_match_rate": 0.1136,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "subscripts": {
+          "total": 15,
+          "exact": 6,
+          "strict_raw_exact": 0,
+          "latex_valid": 15,
+          "sympy_parse": 14,
+          "exact_match_rate": 0.4,
+          "strict_raw_match_rate": 0.0,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 0.9333
+        },
+        "sup_sub": {
+          "total": 54,
+          "exact": 39,
+          "strict_raw_exact": 5,
+          "latex_valid": 54,
+          "sympy_parse": 53,
+          "exact_match_rate": 0.7222,
+          "strict_raw_match_rate": 0.0926,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 0.9815
+        },
+        "radicals": {
+          "total": 15,
+          "exact": 13,
+          "strict_raw_exact": 6,
+          "latex_valid": 15,
+          "sympy_parse": 15,
+          "exact_match_rate": 0.8667,
+          "strict_raw_match_rate": 0.4,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "integrals": {
+          "total": 6,
+          "exact": 5,
+          "strict_raw_exact": 2,
+          "latex_valid": 6,
+          "sympy_parse": 6,
+          "exact_match_rate": 0.8333,
+          "strict_raw_match_rate": 0.3333,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "summations": {
+          "total": 1,
+          "exact": 0,
+          "strict_raw_exact": 0,
+          "latex_valid": 1,
+          "sympy_parse": 1,
+          "exact_match_rate": 0.0,
+          "strict_raw_match_rate": 0.0,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "integrals_summations": {
+          "total": 7,
+          "exact": 5,
+          "strict_raw_exact": 2,
+          "latex_valid": 7,
+          "sympy_parse": 7,
+          "exact_match_rate": 0.7143,
+          "strict_raw_match_rate": 0.2857,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "limits": {
+          "total": 0,
+          "exact": 0,
+          "strict_raw_exact": 0,
+          "latex_valid": 0,
+          "sympy_parse": 0,
+          "exact_match_rate": null,
+          "strict_raw_match_rate": null,
+          "latex_valid_rate": null,
+          "sympy_parse_rate": null
+        },
+        "groups": {
+          "total": 34,
+          "exact": 29,
+          "strict_raw_exact": 12,
+          "latex_valid": 34,
+          "sympy_parse": 34,
+          "exact_match_rate": 0.8529,
+          "strict_raw_match_rate": 0.3529,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        }
+      }
+    },
+    "touching_16": {
+      "n_expressions": 16,
+      "exact_match_norm_count": 12,
+      "oracle_expr_rate": 0.75,
+      "strict_raw_match_count": 9,
+      "strict_raw_match_rate": 0.5625,
+      "latex_valid_count": 16,
+      "latex_valid_rate": 1.0,
+      "sympy_latex_parse_ok_count": 16,
+      "sympy_latex_parse_ok_rate": 1.0,
+      "sympy_parse_count": 16,
+      "sympy_parse_rate": 1.0,
+      "sympy_computation_success_count": 16,
+      "sympy_computation_success_rate": 1.0,
+      "sympy_operations": {
+        "simplification": {
+          "success": 16,
+          "failed": 0,
+          "unsupported": 0,
+          "not_run": 0,
+          "success_rate_over_all": 1.0,
+          "success_rate_over_parsed": 1.0,
+          "success_rate_over_applicable": 1.0
+        },
+        "differentiation": {
+          "success": 5,
+          "failed": 0,
+          "unsupported": 11,
+          "not_run": 0,
+          "success_rate_over_all": 0.3125,
+          "success_rate_over_parsed": 0.3125,
+          "success_rate_over_applicable": 1.0
+        },
+        "integration": {
+          "success": 5,
+          "failed": 0,
+          "unsupported": 11,
+          "not_run": 0,
+          "success_rate_over_all": 0.3125,
+          "success_rate_over_parsed": 0.3125,
+          "success_rate_over_applicable": 1.0
+        },
+        "solving": {
+          "success": 3,
+          "failed": 0,
+          "unsupported": 1,
+          "not_run": 12,
+          "success_rate_over_all": 0.1875,
+          "success_rate_over_parsed": 0.1875,
+          "success_rate_over_applicable": 1.0
+        }
+      },
+      "sympy_error_stages": {},
+      "construct_breakdown": {
+        "fractions": {
+          "total": 10,
+          "exact": 7,
+          "strict_raw_exact": 6,
+          "latex_valid": 10,
+          "sympy_parse": 10,
+          "exact_match_rate": 0.7,
+          "strict_raw_match_rate": 0.6,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "nested_fractions": {
+          "total": 0,
+          "exact": 0,
+          "strict_raw_exact": 0,
+          "latex_valid": 0,
+          "sympy_parse": 0,
+          "exact_match_rate": null,
+          "strict_raw_match_rate": null,
+          "latex_valid_rate": null,
+          "sympy_parse_rate": null
+        },
+        "superscripts": {
+          "total": 5,
+          "exact": 4,
+          "strict_raw_exact": 1,
+          "latex_valid": 5,
+          "sympy_parse": 5,
+          "exact_match_rate": 0.8,
+          "strict_raw_match_rate": 0.2,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "subscripts": {
+          "total": 3,
+          "exact": 2,
+          "strict_raw_exact": 2,
+          "latex_valid": 3,
+          "sympy_parse": 3,
+          "exact_match_rate": 0.6667,
+          "strict_raw_match_rate": 0.6667,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "sup_sub": {
+          "total": 7,
+          "exact": 5,
+          "strict_raw_exact": 2,
+          "latex_valid": 7,
+          "sympy_parse": 7,
+          "exact_match_rate": 0.7143,
+          "strict_raw_match_rate": 0.2857,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "radicals": {
+          "total": 1,
+          "exact": 1,
+          "strict_raw_exact": 1,
+          "latex_valid": 1,
+          "sympy_parse": 1,
+          "exact_match_rate": 1.0,
+          "strict_raw_match_rate": 1.0,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        },
+        "integrals": {
+          "total": 0,
+          "exact": 0,
+          "strict_raw_exact": 0,
+          "latex_valid": 0,
+          "sympy_parse": 0,
+          "exact_match_rate": null,
+          "strict_raw_match_rate": null,
+          "latex_valid_rate": null,
+          "sympy_parse_rate": null
+        },
+        "summations": {
+          "total": 0,
+          "exact": 0,
+          "strict_raw_exact": 0,
+          "latex_valid": 0,
+          "sympy_parse": 0,
+          "exact_match_rate": null,
+          "strict_raw_match_rate": null,
+          "latex_valid_rate": null,
+          "sympy_parse_rate": null
+        },
+        "integrals_summations": {
+          "total": 0,
+          "exact": 0,
+          "strict_raw_exact": 0,
+          "latex_valid": 0,
+          "sympy_parse": 0,
+          "exact_match_rate": null,
+          "strict_raw_match_rate": null,
+          "latex_valid_rate": null,
+          "sympy_parse_rate": null
+        },
+        "limits": {
+          "total": 0,
+          "exact": 0,
+          "strict_raw_exact": 0,
+          "latex_valid": 0,
+          "sympy_parse": 0,
+          "exact_match_rate": null,
+          "strict_raw_match_rate": null,
+          "latex_valid_rate": null,
+          "sympy_parse_rate": null
+        },
+        "groups": {
+          "total": 4,
+          "exact": 3,
+          "strict_raw_exact": 1,
+          "latex_valid": 4,
+          "sympy_parse": 4,
+          "exact_match_rate": 0.75,
+          "strict_raw_match_rate": 0.25,
+          "latex_valid_rate": 1.0,
+          "sympy_parse_rate": 1.0
+        }
+      }
+    }
+  },
+  "mismatches": [
+    {
+      "expr_id": "c23_form_064_E511",
+      "n_touching": 0,
+      "constructs": [
+        "subscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "xy=x_ix_i",
+      "gt_normalized": "xy=x_{i}x_{i}",
+      "pred_latex": "xy=x_{ix_{i}}",
+      "pred_normalized": "xy=x_{ix_{i}}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_065_E515",
+      "n_touching": 0,
+      "constructs": [
+        "subscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "\\sin\\theta_1\\sin \\theta_2\\sin \\theta_3",
+      "gt_normalized": "\\sin\\theta_{1}\\sin\\theta_{2}\\sin\\theta_{3}",
+      "pred_latex": "\\sin\\theta_{1}\\sin\\theta_{2^{\\sin}}\\theta_{3}",
+      "pred_normalized": "\\sin\\theta_{1}\\sin\\theta_{2^{\\sin}}\\theta_{3}",
+      "latex_valid": true,
+      "sympy_parse_ok": false
+    },
+    {
+      "expr_id": "c23_form_065_E519",
+      "n_touching": 0,
+      "constructs": [],
+      "gt_latex": "x=iy",
+      "gt_normalized": "x=iy",
+      "pred_latex": "x=i_{y}",
+      "pred_normalized": "x=i_{y}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_075_E594",
+      "n_touching": 0,
+      "constructs": [
+        "superscripts",
+        "sup_sub",
+        "integrals",
+        "integrals_summations"
+      ],
+      "gt_latex": "\\int d^3x",
+      "gt_normalized": "\\int d^{3}x",
+      "pred_latex": "\\int d_{x}^{3}",
+      "pred_normalized": "\\int d_{x}^{3}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_207_E1655",
+      "n_touching": 0,
+      "constructs": [
+        "fractions",
+        "radicals"
+      ],
+      "gt_latex": "\\frac{1}{\\sqrt{60}}",
+      "gt_normalized": "\\frac{1}{\\sqrt{60}}",
+      "pred_latex": "\\sqrt{-60}^{1}",
+      "pred_normalized": "\\sqrt{-60}^{1}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_347_E2769",
+      "n_touching": 1,
+      "constructs": [
+        "subscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "f_{xx}+f_{yy}\\neq0",
+      "gt_normalized": "f_{xx}+f_{yy}\\neq 0",
+      "pred_latex": "f_{xx}+fyy\\neq 0",
+      "pred_normalized": "f_{xx}+fyy\\neq 0",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_369_E2950",
+      "n_touching": 0,
+      "constructs": [
+        "superscripts",
+        "subscripts",
+        "sup_sub",
+        "groups"
+      ],
+      "gt_latex": "x_1=x_1^{(0)}- x_2^{(0)}",
+      "gt_normalized": "x_{1}=x_{1}^{(0)}-x_{2}^{(0)}",
+      "pred_latex": "x_{1}=x_{1}^{(0)}-x_{2}(0)",
+      "pred_normalized": "x_{1}=x_{1}^{(0)}-x_{2}(0)",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_370_E2957",
+      "n_touching": 0,
+      "constructs": [
+        "superscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "d^2x=dx^3 dx^4",
+      "gt_normalized": "d^{2}x=dx^{3}dx^{4}",
+      "pred_latex": "d_{x}^{2}=d_{x}3d_{x}4",
+      "pred_normalized": "d_{x}^{2}=d_{x}3d_{x}4",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_379_E3028",
+      "n_touching": 0,
+      "constructs": [
+        "fractions",
+        "subscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "\\alpha_{1}=\\frac{y_{1}}{x}",
+      "gt_normalized": "\\alpha_{1}=\\frac{y_{1}}{x}",
+      "pred_latex": "\\alpha_{1}=\\frac{y1}{x}",
+      "pred_normalized": "\\alpha_{1}=\\frac{y1}{x}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_380_E3037",
+      "n_touching": 0,
+      "constructs": [
+        "superscripts",
+        "subscripts",
+        "sup_sub",
+        "groups"
+      ],
+      "gt_latex": "dy_2^2=(dy^1)^2+(dy^2)^2",
+      "gt_normalized": "dy_{2}^{2}=(dy^{1})^{2}+(dy^{2})^{2}",
+      "pred_latex": "d_{y2}^{2}=(d_{y}^{1})^{2}+(d_{y}^{2})^{2}",
+      "pred_normalized": "d_{y2}^{2}=(d_{y}^{1})^{2}+(d_{y}^{2})^{2}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_384_E3069",
+      "n_touching": 0,
+      "constructs": [
+        "fractions"
+      ],
+      "gt_latex": "\\frac{4}{27}",
+      "gt_normalized": "\\frac{4}{27}",
+      "pred_latex": "\\frac{4}{24}",
+      "pred_normalized": "\\frac{4}{24}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_225_E1123",
+      "n_touching": 0,
+      "constructs": [
+        "subscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "\\sin y_0",
+      "gt_normalized": "\\sin y_{0}",
+      "pred_latex": "\\sin y0",
+      "pred_normalized": "\\sin y0",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_234_E1169",
+      "n_touching": 0,
+      "constructs": [
+        "superscripts",
+        "sup_sub",
+        "groups"
+      ],
+      "gt_latex": "y^4(x)",
+      "gt_normalized": "y^{4}(x)",
+      "pred_latex": "y4(x)",
+      "pred_normalized": "y4(x)",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_236_E1176",
+      "n_touching": 0,
+      "constructs": [
+        "superscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "z^i = x^i+iy^i",
+      "gt_normalized": "z^{i}=x^{i}+iy^{i}",
+      "pred_latex": "z^{i}=x^{i}+i_{y}i",
+      "pred_normalized": "z^{i}=x^{i}+i_{y}i",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_240_E1198",
+      "n_touching": 0,
+      "constructs": [
+        "superscripts",
+        "subscripts",
+        "sup_sub",
+        "summations",
+        "integrals_summations"
+      ],
+      "gt_latex": "\\sum_{n=0}^{\\infty} x_n",
+      "gt_normalized": "\\sum_{n=0}^{\\infty}x_{n}",
+      "pred_latex": "\\sum_{n=0}^{\\infty}xn",
+      "pred_normalized": "\\sum_{n=0}^{\\infty}xn",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_288_E1436",
+      "n_touching": 2,
+      "constructs": [
+        "fractions"
+      ],
+      "gt_latex": "\\frac{325}{108}",
+      "gt_normalized": "\\frac{325}{108}",
+      "pred_latex": "\\frac{32^{5}}{108}",
+      "pred_normalized": "\\frac{32^{5}}{108}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_290_E1446",
+      "n_touching": 1,
+      "constructs": [
+        "fractions",
+        "superscripts",
+        "sup_sub",
+        "groups"
+      ],
+      "gt_latex": "\\frac{(1-z^2)(3+z^2)}{16}",
+      "gt_normalized": "\\frac{(1-z^{2})(3+z^{2})}{16}",
+      "pred_latex": "\\frac{(1-z)^{2}(3+z^{2})}{16}",
+      "pred_normalized": "\\frac{(1-z)^{2}(3+z^{2})}{16}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_692_E3456",
+      "n_touching": 0,
+      "constructs": [
+        "superscripts",
+        "sup_sub",
+        "radicals",
+        "groups"
+      ],
+      "gt_latex": "x y = (z^2+ i\\sqrt{3} t^2)^2",
+      "gt_normalized": "xy=(z^{2}+i\\sqrt{3}t^{2})^{2}",
+      "pred_latex": "xy=(z^{2}+i\\sqrt{3}t)^{2^{2}}",
+      "pred_normalized": "xy=(z^{2}+i\\sqrt{3}t)^{2^{2}}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_692_E3459",
+      "n_touching": 0,
+      "constructs": [
+        "fractions",
+        "superscripts",
+        "sup_sub",
+        "groups"
+      ],
+      "gt_latex": "f(y)=y^{\\frac{1}{2}}",
+      "gt_normalized": "f(y)=y^{\\frac{1}{2}}",
+      "pred_latex": "f(y)=y-12",
+      "pred_normalized": "f(y)=y-12",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_695_E3471",
+      "n_touching": 2,
+      "constructs": [
+        "fractions"
+      ],
+      "gt_latex": "-\\frac{9}{14}",
+      "gt_normalized": "-\\frac{9}{14}",
+      "pred_latex": "--1^{9}4",
+      "pred_normalized": "--1^{9}4",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_f_225_E1123",
+      "n_touching": 0,
+      "constructs": [
+        "subscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "\\siny_0",
+      "gt_normalized": "\\siny_{0}",
+      "pred_latex": "\\sin y0",
+      "pred_normalized": "\\sin y0",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_f_246_E1229",
+      "n_touching": 0,
+      "constructs": [
+        "subscripts",
+        "sup_sub"
+      ],
+      "gt_latex": "x_1-x_2=x",
+      "gt_normalized": "x_{1}-x_{2}=x",
+      "pred_latex": "x_{1}-x2=x",
+      "pred_normalized": "x_{1}-x2=x",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_f_279_E1395",
+      "n_touching": 0,
+      "constructs": [
+        "fractions"
+      ],
+      "gt_latex": "-\\frac{5}{12}",
+      "gt_normalized": "-\\frac{5}{12}",
+      "pred_latex": "\\frac{-5}{12}",
+      "pred_normalized": "\\frac{-5}{12}",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    },
+    {
+      "expr_id": "c23_form_5_f_294_E1467",
+      "n_touching": 0,
+      "constructs": [],
+      "gt_latex": "y\\rightarrowy+2\\pi",
+      "gt_normalized": "y\\rightarrowy+2\\pi",
+      "pred_latex": "y\\rightarrow y+2\\pi",
+      "pred_normalized": "y\\rightarrow y+2\\pi",
+      "latex_valid": true,
+      "sympy_parse_ok": true
+    }
+  ]
+}

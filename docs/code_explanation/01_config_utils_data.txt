@@ -1,0 +1,257 @@
+================================================================================
+NHÓM 01: CẤU HÌNH, TIỆN ÍCH VÀ NẠP/PHÂN TÍCH DỮ LIỆU
+Phạm vi:
+  - configs/config.yaml
+  - src/__init__.py
+  - src/utils/__init__.py
+  - src/data/__init__.py
+  - src/data/label_mapping.py
+  - src/data/dataset_loader.py
+  - src/data/data_analysis.py
+================================================================================
+
+--------------------------------------------------------------------------------
+1. FILE: configs/config.yaml
+--------------------------------------------------------------------------------
+Mục đích:
+  Tập trung toàn bộ tham số cấu hình cho dự án Group 3 HMER Classical ML để đảm
+  bảo tính tái lập (reproducibility) và đồng bộ giữa các giai đoạn.
+
+Các khối cấu hình chính:
+  - `project`:
+      * `name`: "Group 3 HMER Classical ML"
+      * `version`: "1.0.0"
+      * `seed`: 42 (hạt giống ngẫu nhiên toàn cục)
+      * `python_io_encoding`: "utf-8"
+  - `paths`:
+      * `dataset_root`: "dataset/dataset_nhom3_v1"
+      * `classes_csv`, `expressions_csv`, `symbols_csv`: đường dẫn 3 file CSV gốc
+      * `processed_dir`: "data/processed"
+      * `custom_test_dir`: "data/custom_test"
+      * `results_dir`: "results"
+      * `figures_dir`: "results/figures"
+      * `models_dir`: "models"
+  - `data`:
+      * `total_defined_classes`: 52
+      * `active_num_classes`: 51
+      * `excluded_class_ids`: [38] (`38_ln`, `\ln` bị loại vì có 0 mẫu ở cả CROHME2023 và HASYv2)
+      * `symbol_image_size`: [32, 32]
+      * `ink_pixel_value`: 0 (mực đen), `bg_pixel_value`: 255 (nền trắng), `ink_threshold`: 128
+      * `splits`: ["train", "val", "test"]
+      * `augmentation`:
+          - `train_only`: true (nghiêm cấm tăng cường trên val/test)
+          - `target_min_per_class`: 140
+          - `rotation_deg_range`: [-6.0, 6.0]
+          - `translation_px_range`: [-2, 2]
+          - `scale_range`: [0.92, 1.08]
+          - `morph_prob`: 0.35
+          - `seed`: 42
+  - `preprocessing`:
+      * `min_component_area`: 6, `border_margin`: 2, `adaptive_block_size`: 31,
+        `adaptive_c`: 12, `norm_size`: 32
+  - `features`:
+      * `hog`: orientations=9, pixels_per_cell=[8,8], cells_per_block=[2,2], block_norm="L2-Hys", expected_dims=324
+      * `zoning`: grid=[8,8], expected_dims=64
+      * `aspect_ratio_dims`: 1, `euler_number_dims`: 1, `total_dims`: 390
+  - `models`:
+      * `seed`: 42, `cv_strategy`: "StratifiedGroupKFold", `cv_folds`: 5,
+        `group_column`: "writer", `class_weight`: "balanced"
+      * `algorithms`: ["logistic_regression", "knn", "decision_tree", "svm_rbf"]
+  - `structure`:
+      * `min_fraction_horizontal_overlap`: 0.25, `superscript_y_ratio`: 0.35,
+        `subscript_y_ratio`: 0.65, `enable_ambiguity_resolution`: true
+  - `symbolic`:
+      * `backend`: "antlr4", `timeout_seconds`: 5, `allow_eval_fallback`: false
+
+--------------------------------------------------------------------------------
+2. FILE: src/__init__.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Đánh dấu thư mục `src/` là Python package gốc của hệ thống nhận dạng biểu thức
+  toán học viết tay Nhóm 3 (Classical ML).
+Nội dung:
+  - Docstring gốc: "Group 3 Handwritten Mathematical Expression Recognition (Classical ML) package."
+  - Biến module `__version__ = "0.1.0"`.
+
+--------------------------------------------------------------------------------
+3. FILE: src/utils/__init__.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Cung cấp các hàm tiện ích dùng chung cho cấu hình, thiết lập seed tất định,
+  ghi log chuẩn, quản lý thư mục và đọc/ghi JSON mã hóa UTF-8.
+  Docstring gốc: "Shared utility helpers for configuration, seeding, logging, and JSON I/O."
+
+Hằng số:
+  - `RANDOM_SEED: int = 42`
+  - `DEFAULT_CONFIG_PATH: Path = Path("configs/config.yaml")`
+
+Các hàm:
+  - `get_project_root() -> Path`:
+      Trả về thư mục gốc của repository (chứa `src/` và `configs/`), tính bằng
+      `Path(__file__).resolve().parents[2]`.
+  - `set_global_seed(seed: int = RANDOM_SEED) -> int`:
+      Cố định seed cho biến môi trường `PYTHONHASHSEED`, `random.seed(seed)`, và
+      `np.random.seed(seed)`. Trả về giá trị `seed`.
+  - `load_config(config_path: str | Path | None = None) -> dict[str, Any]`:
+      Đọc file YAML cấu hình; nếu đường dẫn tương đối thì tự động ghép với
+      `get_project_root()`. Trả về `{}` nếu file rỗng hoặc không phải dict.
+  - `get_logger(name: str, level: int = logging.INFO) -> logging.Logger`:
+      Tạo hoặc lấy logger xuất ra console (`StreamHandler`) theo định dạng
+      `[%(asctime)s] %(levelname)s %(name)s: %(message)s` (`%Y-%m-%d %H:%M:%S`),
+      đặt `propagate = False` và tránh gắn trùng handler.
+  - `ensure_dir(path: str | Path) -> Path`:
+      Tạo thư mục (kèm thư mục cha nếu cần, `parents=True, exist_ok=True`) và trả về `Path`.
+  - `save_json(data: Any, path: str | Path, indent: int = 2) -> Path`:
+      Tuần tự hóa `data` thành file JSON UTF-8 (`ensure_ascii=False`), tự tạo thư mục cha.
+  - `load_json(path: str | Path) -> Any`:
+      Đọc và giải mã file JSON UTF-8 từ đĩa.
+
+`__all__`:
+  Export 9 biểu tượng: `RANDOM_SEED`, `DEFAULT_CONFIG_PATH`, `get_project_root`,
+  `set_global_seed`, `load_config`, `get_logger`, `ensure_dir`, `save_json`, `load_json`.
+
+--------------------------------------------------------------------------------
+4. FILE: src/data/__init__.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Tập hợp các thành phần nạp dữ liệu và ánh xạ nhãn.
+  Docstring gốc: "Dataset loading, label mapping, and analysis modules for Group 3 HMER."
+Export (`__all__`): `["LabelMapper", "DatasetLoader"]`.
+
+--------------------------------------------------------------------------------
+5. FILE: src/data/label_mapping.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Quản lý bảng từ điển ký hiệu thống nhất và ánh xạ hai chiều giữa `class_id`,
+  tên thư mục `class_name` và chuỗi LaTeX chuẩn hóa cho Group 3 HMER.
+  Docstring gốc: "Unified symbol vocabulary and label mapping for Group 3 HMER."
+
+Hằng số:
+  - `DEFAULT_CLASSES_CSV = "dataset/dataset_nhom3_v1/classes.csv"`
+  - `DEFAULT_LABEL_MAPPING_JSON = "data/processed/label_mapping.json"`
+  - `LABEL_ALIASES: dict[str, str]`:
+      Ánh xạ nhãn thô từ CROHME2023/HASYv2 về dạng LaTeX chuẩn:
+      `\lt` -> `<`, `\gt` -> `>`, `\to` -> `\rightarrow`, `\sqrt{}` -> `\sqrt`, `COMMA` -> `,`.
+
+Lớp `LabelMapper`:
+  Khởi tạo (`__init__(classes_csv_path: str | Path = DEFAULT_CLASSES_CSV)`):
+    - Tự động phân giải đường dẫn tương đối qua `get_project_root()`.
+    - Đọc `classes.csv` bằng `encoding="utf-8-sig"` (xử lý BOM trên Windows).
+    - Xây dựng các từ điển nội bộ: `_id_to_latex`, `_id_to_name`, `_all_latex_to_id`,
+      `_active_latex_to_id`, `_active_class_ids` (đã sort), `_excluded_classes`.
+    - Kiểm tra xung đột nhãn LaTeX trùng lặp (nếu trùng ném `ValueError`).
+    - Các lớp có `tong > 0` đưa vào tập hoạt động (51 lớp); lớp có `tong == 0`
+      (như `cid == 38`, `38_ln`, `\ln`) đưa vào `excluded_classes` với lý do
+      `"0 samples in CROHME2023 and HASYv2"`.
+
+  Thuộc tính & Phương thức:
+    - `active_class_ids` (property -> `list[int]`): trả về bản sao danh sách 51 `class_id` hoạt động đã sắp xếp tăng dần.
+    - `excluded_classes` (property -> `list[dict]`): trả về bản sao metadata các lớp bị loại.
+    - `normalize_label(raw: str) -> str` (`@staticmethod`): cắt khoảng trắng và quy đổi qua `LABEL_ALIASES`.
+    - `class_id_to_latex(cid: int) -> str`: ánh xạ `class_id` -> chuỗi LaTeX (ném `KeyError` nếu không tồn tại).
+    - `class_id_to_name(cid: int) -> str`: ánh xạ `class_id` -> tên thư mục (vd: `'33_sqrt'`).
+    - `latex_to_class_id(latex: str, include_excluded: bool = False) -> int | None`: chuẩn hóa `latex` và trả về `class_id` (hoặc `None` nếu không có trong từ điển hoạt động).
+    - `is_active_class(cid: int) -> bool`: kiểm tra `cid` có thuộc 51 lớp hoạt động không.
+    - `to_dict() -> dict[str, Any]`: xuất cấu trúc đầy đủ gồm thống kê theo nguồn CROHME2023/HASYv2, bảng ánh xạ và danh sách `all_classes`.
+    - `export_json(out_path: str | Path = DEFAULT_LABEL_MAPPING_JSON) -> dict[str, Any]`: ghi ra JSON qua `save_json` và trả về payload.
+
+--------------------------------------------------------------------------------
+6. FILE: src/data/dataset_loader.py
+--------------------------------------------------------------------------------
+Mục đích:
+  Nạp metadata CROHME2023 + HASYv2, đọc mảng ảnh ký tự 32x32, trích xuất hộp giới
+  hạn mức biểu thức và thực hiện tăng cường dữ liệu cho lớp thiểu số không rò rỉ.
+  Docstring gốc: "Dataset loader and leakage-free training augmentation for Group 3 HMER."
+
+Hằng số: `DEFAULT_DATASET_ROOT = "dataset/dataset_nhom3_v1"`.
+
+Lớp `DatasetLoader`:
+  Khởi tạo:
+    - Thiết lập đường dẫn tới `classes.csv`, `symbols.csv`, `expressions.csv` và tạo `self.label_mapper`.
+    - Khởi tạo cache nội bộ cho DataFrame thô (`_symbols_df_cache`, `_expressions_df_cache`,
+      `_expr_groups_cache`, `_split_symbols_cache`).
+
+  Các phương thức chính:
+    - `resolve_path(rel_or_abs) -> Path`: ghép đường dẫn tương đối với `dataset_root`.
+    - `load_classes_df() -> pd.DataFrame`: đọc `classes.csv` (UTF-8-SIG).
+    - `_get_raw_symbols_df() -> pd.DataFrame`: đọc và cache `symbols.csv` với `low_memory=False`.
+    - `_enrich_symbol_contract_columns(df) -> pd.DataFrame`: bổ sung các cột chuẩn hóa hợp đồng
+      (`original_label`, `normalized_label`, `writer_id`, `source_dataset`, `source_expr_id`)
+      mà vẫn giữ nguyên cột gốc.
+    - `load_symbols_df(only_valid_images=True, only_in_label_set=True) -> pd.DataFrame`:
+      lọc chỉ các dòng thuộc 51 lớp hoạt động (`in_label_set == 1`, `class_id` hợp lệ)
+      và có đường dẫn ảnh hợp lệ.
+    - `load_expressions_df(only_all_in_label_set=False) -> pd.DataFrame`:
+      đọc `expressions.csv`, tùy chọn lọc `all_in_label_set == 1`.
+    - `get_expression_annotations(expr_id: str) -> list[dict[str, Any]]`:
+      nhóm `symbols.csv` theo `expr_id`, trả về danh sách annotation đầy đủ gồm
+      `sym_id`, `label`, `original_label`, `normalized_label`, `writer_id`,
+      `source_dataset`, `source_expr_id`, `in_label_set`, `class_id`, `bbox_xyxy`,
+      `bbox_xywh`, `bbox_from`, `touching`.
+    - `_load_single_symbol_image(rel_path: str) -> np.ndarray`:
+      đọc ảnh grayscale uint8; nếu kích thước khác (32, 32) thì resize `INTER_NEAREST`.
+    - `get_symbol_record(idx: int, split: str = "train") -> dict[str, Any]` &
+      `iter_symbol_records(splits=("train",))`:
+      trả về bản ghi chuẩn gồm `image`, `normalized_label`, `original_label`,
+      `writer_id`, `source_dataset`, `source_expr_id`, `class_id`. Ném `IndexError` nếu ngoài biên.
+    - `load_symbol_arrays(splits=("train",)) -> tuple[X_imgs, y_class_ids, writer_groups, df]`:
+      trả về mảng `(N, 32, 32)` uint8 (0=ink, 255=bg), nhãn `int64`, mảng `writer_id` dạng str và DataFrame metadata.
+
+  Tăng cường dữ liệu (`@staticmethod` / `@classmethod`):
+    - `_augment_single_image(src: np.ndarray, rng: np.random.Generator) -> np.ndarray`:
+      xoay ngẫu nhiên [-6.0, 6.0] độ, phóng/thu [0.92, 1.08], dịch chuyển [-2, 2] pixel
+      (viền ngoài điền giá trị nền 255), nhị phân hóa ngưỡng `< 128`, sau đó với xác
+      suất 0.35 thực hiện `cv2.dilate` hoặc `cv2.erode` bằng kernel 2x2 (chỉ giữ kết quả
+      nếu không làm mất sạch mực), cuối cùng trả về chuẩn 0=ink, 255=bg.
+    - `generate_augmented_minority_pool(X_train, y_train, writers_train, target_min_per_class=140, seed=42, split="train")`:
+      * Kiểm tra nghiêm ngặt `split == "train"` (nếu khác ném `ValueError`), kiểm tra shape `(N, 32, 32)` và độ dài khớp nhau.
+      * Chỉ sinh CÁC MẪU BỔ SUNG cho các lớp có số mẫu < `target_min_per_class`.
+      * Chọn ngẫu nhiên có hoàn lại từ các mẫu gốc trong lớp và sinh ảnh mới, GIỮ NGUYÊN `writer_id` của mẫu cha và lưu lại `parent_train_indices` để đảm bảo trong 5-fold CV không bị rò rỉ sang validation fold.
+      * Trả về `(X_extra, y_extra, writers_extra, parent_train_indices)`.
+    - `augment_training_data(...)`:
+      gọi `generate_augmented_minority_pool` rồi ghép nối tiếp với tập gốc để trả về `(X_aug, y_aug, w_aug)`.
+
+--------------------------------------------------------------------------------
+7. FILE: src/data/data_analysis.py
+--------------------------------------------------------------------------------
+Mục đích:
+  CLI phân tích dữ liệu Phase 1: kiểm tra không trùng người viết, kiểm tra khả năng
+  đọc toàn bộ file ảnh, xuất manifest, chọn bộ test biểu thức mẫu, xuất thống kê và
+  vẽ 2 biểu đồ tổng quan.
+  Docstring gốc: "Phase 1 dataset analysis, manifest export, and visualization CLI for Group 3 HMER."
+
+Các hàm chính:
+  - `_check_one_image` & `_verify_images_readable(loader, rel_paths)`:
+    kiểm tra song song bằng `ThreadPoolExecutor(max_workers=8)` xem mọi ảnh có tồn tại
+    và mở được bằng PIL không.
+  - `_compute_writer_overlaps(df) -> dict[str, int]`:
+    tính giao tập `writer` giữa `(train, val)`, `(train, test)`, `(val, test)`.
+  - `build_splits_manifest(loader, verify_images=True) -> dict[str, Any]`:
+    nếu phát hiện trùng writer ở `symbols` hoặc `expressions` sẽ ném `RuntimeError`.
+    Thống kê chi tiết số mẫu CROHME2023/HASYv2, số writer, số lớp theo từng split
+    và kiểm tra đọc ảnh để xuất `data/processed/splits_manifest.json`.
+  - `build_custom_test_manifest(loader) -> dict[str, Any]`:
+    chọn lọc các biểu thức thực từ split `test` (`all_in_label_set == 1`, ưu tiên
+    `n_touching == 0` rồi đến `n_symbols` tăng dần) chia theo 7 nhóm cấu trúc:
+    `nested_structures` (tối đa 4), `summations` (3), `integrals` (4), `roots` (4),
+    `fractions` (4), `powers` (4), `simple_equations` (4). Lưu đường dẫn tương đối
+    tới ảnh gốc trong `dataset/` (không copy trùng file) ra `data/custom_test/manifest.json`.
+  - `build_class_counts_df(loader) -> pd.DataFrame`:
+    tổng hợp số mẫu từng lớp trong 52 lớp theo từng nguồn và split.
+  - `plot_class_distribution(counts_df, out_path, target_min_train=140) -> Path`:
+    vẽ biểu đồ cột ngang thể hiện số mẫu của 52 lớp (đỏ: lớp bị loại `38_ln`,
+    cam: lớp có `train < 140` cần augment, xanh dương: lớp đủ mẫu), lưu PNG 150 DPI.
+  - `plot_symbol_samples_grid(loader, counts_df, out_path) -> Path`:
+    vẽ lưới 8x7 hiển thị 1 ảnh 32x32 đại diện cho mỗi lớp (ưu tiên lấy từ tập `train`,
+    ô của `38_ln` hiển thị nhãn `EXCLUDED 0 samples`).
+  - `run_data_analysis(dataset_root="dataset/dataset_nhom3_v1", verify_images=True) -> dict[str, Any]`:
+    chạy toàn bộ 6 bước xuất:
+      1. `data/processed/label_mapping.json`
+      2. `data/processed/splits_manifest.json`
+      3. `data/custom_test/manifest.json`
+      4. `results/phase1_class_counts.csv`
+      5. `results/phase1_dataset_stats.json`
+      6. `results/figures/class_distribution.png` & `results/figures/symbol_samples_grid.png`
+  - `main()`:
+    phân tích tham số dòng lệnh `--dataset-root` và `--skip-image-check`.
+================================================================================

@@ -1,0 +1,5 @@
+﻿model_id,display_name,is_best_model,cv_macro_f1_mean,cv_macro_f1_std,val_accuracy,val_macro_f1,test_accuracy,test_macro_precision,test_macro_recall,test_macro_f1,test_weighted_f1,train_total_seconds,single_sample_ms,batch_total_ms,batch_ms_per_sample
+logistic_regression,Logistic Regression,False,0.825723,0.013998,0.899355,0.851909,0.879748,0.826928,0.894493,0.852019,0.882379,321.804,0.2098,10.29,0.0023
+knn,k-NN (PCA),False,0.828338,0.013059,0.905991,0.871345,0.884244,0.86523,0.843863,0.84953,0.881922,188.105,24.2202,1465.51,0.3294
+decision_tree,Decision Tree,False,0.58956,0.018564,0.753733,0.632927,0.729827,0.632352,0.629458,0.625162,0.729161,251.689,0.2061,9.96,0.0022
+svm_rbf,SVM (RBF + PCA),True,0.889963,0.016819,0.933641,0.928263,0.926276,0.911445,0.896772,0.901881,0.925057,481.628,2.3578,8034.76,1.806

@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Syntax, comment, and docstring check
+        run: |
+          python - <<'EOF'
+          import ast
+          import io
+          import pathlib
+          import tokenize
+
+          roots = [pathlib.Path("src"), pathlib.Path("app"), pathlib.Path("tests")]
+          py_files = sorted(p for root in roots for p in root.rglob("*.py"))
+          assert py_files, "No Python files found"
+
+          for path in py_files:
+              source = path.read_text(encoding="utf-8")
+              tree = ast.parse(source, filename=str(path))
+              for node in ast.walk(tree):
+                  if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                      if ast.get_docstring(node, clean=False) is not None:
+                          raise AssertionError(f"Docstring found in {path}")
+              for tok in tokenize.generate_tokens(io.StringIO(source).readline):
+                  if tok.type == tokenize.COMMENT:
+                      raise AssertionError(f"Comment found in {path}:{tok.start[0]}")
+
+          print(f"Verified syntax, 0 comments, and 0 docstrings across {len(py_files)} files.")
+          EOF
+
+      - name: Run dataset-independent unit tests
+        run: |
+          pytest tests/test_structure_latex_sympy.py -v

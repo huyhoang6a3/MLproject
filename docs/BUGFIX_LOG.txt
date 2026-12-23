@@ -1,0 +1,277 @@
+================================================================================
+NHẬT KÝ SỰ CỐ, SỬA LỖI VÀ GIỚI HẠN KỸ THUẬT (BUGFIX LOG)
+Dự án: Nhận dạng Biểu thức Toán học Viết tay bằng Classical ML (Group 3 HMER)
+================================================================================
+
+Tài liệu này chỉ ghi nhận các lỗi thực tế, điểm không tương thích môi trường và
+giới hạn kỹ thuật đã được quan sát, kiểm chứng trực tiếp trong mã nguồn, kết quả
+thực nghiệm và quá trình đóng gói dự án. Không ghi nhận dữ liệu giả định.
+
+--------------------------------------------------------------------------------
+BUG-001 | Chuẩn hóa UTF-8 + BOM và backend Matplotlib không cần GUI trên Windows
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-05
+- Giai đoạn     : Phase 0 & Phase 1 (Environment & Data Pipeline)
+- File liên quan: configs/config.yaml, src/utils/__init__.py,
+                  src/data/label_mapping.py, src/data/dataset_loader.py,
+                  src/data/data_analysis.py
+- Hiện tượng & Nguyên nhân:
+  Trên Windows PowerShell, mã hóa mặc định (cp1252) và ký tự BOM (\ufeff) trong
+  các tệp CSV có cột tiếng Việt (như cột `ly_do` của `classes.csv`) hoặc chuỗi
+  LaTeX dễ gây lỗi UnicodeDecodeError / ký tự lạ; đồng thời vẽ biểu đồ bằng
+  Matplotlib trên môi trường headless cần backend không giao diện.
+- Cách khắc phục:
+  + Mở toàn bộ CSV bằng `encoding="utf-8-sig"` trong `LabelMapper` và
+    `DatasetLoader`.
+  + Dùng `encoding="utf-8"` và `ensure_ascii=False` trong `save_json`,
+    `load_json`, `load_config` (`src/utils/__init__.py`).
+  + Đặt `matplotlib.use("Agg")` trước khi import `matplotlib.pyplot` trong
+    `src/data/data_analysis.py` và các script sinh hình ảnh.
+  + Chuẩn hóa biến môi trường `$env:PYTHONIOENCODING = "utf-8"` trên PowerShell.
+- Bằng chứng xác minh:
+  + `pytest tests/test_data.py -v`: 8 passed.
+  + `results/phase1_dataset_stats.json` đọc và kiểm kê sạch 52 lớp, 40.977 dòng
+    `symbols.csv` và 3.727 dòng `expressions.csv`.
+
+--------------------------------------------------------------------------------
+BUG-002 | Lớp `38_ln` (\ln) có 0 mẫu dữ liệu ở cả CROHME 2023 và HASYv2
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-05
+- Giai đoạn     : Phase 1 (Dataset Inventory & Label Mapping)
+- File liên quan: src/data/label_mapping.py, configs/config.yaml,
+                  data/processed/label_mapping.json
+- Hiện tượng & Nguyên nhân:
+  Bảng `dataset/dataset_nhom3_v1/classes.csv` định nghĩa 52 lớp (`class_id` 0..51),
+  nhưng lớp `38_ln` (`\ln`) có tổng số mẫu `tong = 0` ở cả CROHME2023 và HASYv2.
+  Nếu giữ nguyên 52 lớp hoặc tự tạo dữ liệu tổng hợp không có trong nguồn gốc sẽ
+  vi phạm tính trung thực dữ liệu và làm sai lệch phân lớp/đánh giá.
+- Cách khắc phục:
+  + `LabelMapper` lọc `active_class_ids` theo điều kiện `total > 0`, cho ra
+    chính xác 51 lớp hoạt động (`0..37, 39..51`).
+  + Ghi nhận tường minh lớp bị loại trong `excluded_classes` với lý do
+    `"0 samples in CROHME2023 and HASYv2"` và đồng bộ vào `configs/config.yaml`.
+  + Bổ sung bảng `LABEL_ALIASES` (`\lt` -> `<`, `\gt` -> `>`, `\to` -> `\rightarrow`,
+    `\sqrt{}` -> `\sqrt`, `COMMA` -> `,`) trong `LabelMapper.normalize_label`.
+- Bằng chứng xác minh:
+  + `tests/test_data.py` (8 passed), `data/processed/label_mapping.json`, và
+    `results/phase1_dataset_stats.json` (`active_count = 51`, `excluded = [38_ln]`).
+
+--------------------------------------------------------------------------------
+BUG-003 | Aspect Ratio cố định 1.0 trên ảnh 32x32 đã pad & kích thước vector cứng
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-05
+- Giai đoạn     : Phase 2 (Feature Engineering)
+- File liên quan: src/features/feature_extractor.py,
+                  src/preprocessing/image_processor.py
+- Hiện tượng & Nguyên nhân:
+  Ảnh ký hiệu đầu vào đã được chuẩn hóa về khung `(32, 32)`. Nếu tính tỷ lệ khung
+  hình theo kích thước ảnh `32 / 32` sẽ luôn thu được `1.0`, làm mất hoàn toàn đặc
+  trưng phân biệt nét ngang (`-`) với nét dọc (`1`, `|`). Ngoài ra việc hardcode
+  chiều vector 390 dễ sai lệch nếu đổi cấu hình HOG hoặc Zoning.
+- Cách khắc phục:
+  + `SymbolFeatureExtractor.extract_single` xác định tight foreground bounding
+    box từ `np.nonzero(img < self.ink_threshold)` và tính `fg_w / max(fg_h, 1.0)`.
+  + Thêm `_compute_feature_dims()` và property `feature_dim` tính động số chiều
+    (mặc định: HOG 324 + Zoning 64 + Aspect Ratio 1 + Euler 1 = 390).
+  + Chuẩn hóa polarity/kích thước qua `ensure_symbol_32x32` và chặn NaN/Inf bằng
+    `np.nan_to_num`.
+- Bằng chứng xác minh:
+  + `tests/test_preprocessing_features.py` (13 passed).
+  + `results/phase2_feature_validation.json`: 1.000 mẫu `val` cho ma trận
+    `(1000, 390)` kiểu `float64`, 0 NaN/Inf, cosine similarity trung bình `0.9517`
+    trên 141 cặp giữa crop phân đoạn và ảnh dataset gốc.
+
+--------------------------------------------------------------------------------
+BUG-004 | Nguy cơ gộp nhầm biểu thức trong `\sqrt` & ảnh nền tối / ánh sáng lệch
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-05
+- Giai đoạn     : Phase 2 (Preprocessing, Segmentation & Component Grouping)
+- File liên quan: src/preprocessing/component_grouping.py,
+                  src/preprocessing/image_processor.py
+- Hiện tượng & Nguyên nhân:
+  + Khi gom các thành phần liên thông rời rạc, các ký hiệu nằm dưới mái căn `\sqrt`
+    có hộp bao nằm lọt bên trong hộp bao `\sqrt`; nếu gộp theo điều kiện chứa
+    hình học hoặc `broken_stroke` thiếu kiểm tra sẽ nuốt mất biểu thức radicand.
+  + Ảnh chụp thực tế có thể bị đảo cực tính (chữ sáng trên nền tối) hoặc chiếu
+    sáng không đều khiến ngưỡng Otsu toàn cục bị mất nét.
+- Cách khắc phục:
+  + Thêm hàm bảo vệ `_is_enclosing_container` trong `group_disconnected_components`
+    để cấm gộp thành phần con vào vùng chứa bao ngoài như `\sqrt`, đồng thời định
+    nghĩa luật hình học riêng cho `div_symbol`, `equal_sign`, `neq_symbol`,
+    `inequality_bar`, `i_dot` và `broken_stroke`.
+  + Bổ sung `_detect_inverted_polarity` và `_estimate_background_variation` trong
+    `preprocess_expression_image` để tự đảo cực tính và chuyển giữa `otsu_median`
+    với adaptive Gaussian khi nền biến thiên mạnh.
+- Bằng chứng xác minh:
+  + `tests/test_preprocessing_features.py` (13 passed).
+  + `results/level2_segmentation_eval.json`: trên 487 biểu thức CROHME `test`, nhóm
+    ký hiệu rời nét đạt `90.94%` (`261/287`) và giữ tách rời `91.79%` (`190/207`)
+    ký hiệu nằm trong `\sqrt` (`97.44%` = `38/39` trên 171 biểu thức hợp lệ).
+
+--------------------------------------------------------------------------------
+BUG-005 | Chống rò rỉ writer khi augment CV, tương thích `sklearn 1.9.1` & tăng tốc SVC
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-05
+- Giai đoạn     : Phase 3 (Classical ML Training & Hyperparameter Search)
+- File liên quan: src/models/train.py
+- Hiện tượng & Nguyên nhân:
+  + Nếu sinh ảnh augmented cho lớp thiểu số trước khi chia 5-fold CV mà không tách
+    biệt chỉ số gốc và hậu duệ, ảnh biến đổi từ cùng writer có thể xuất hiện ở cả
+    tập train lẫn tập val của một fold (rò rỉ người viết).
+  + Trong `scikit-learn 1.9.1`, `LogisticRegression` không còn hỗ trợ tham số
+    `multi_class` ở phiên bản mới.
+  + Đặt `SVC(probability=True)` trực tiếp trong `GridSearchCV` (12 tổ hợp x 5 fold)
+    buộc libsvm chạy nội bộ 5-fold Platt scaling ở mỗi lần fit, gây chậm đáng kể.
+- Cách khắc phục:
+  + Xây dựng `AugmentedStratifiedGroupKFold` chỉ chia `StratifiedGroupKFold` theo
+    `writer` trên `n_orig = 24.078` mẫu gốc, rồi mới ghép `+716` mẫu augmented có
+    `parent_train_idx` nằm trong `tr_orig` vào tập train của fold đó; giữ
+    `StandardScaler` và `PCA` bên trong `Pipeline`, đồng thời kiểm tra `0` writer
+    overlap ở mọi fold qua `_verify_cv_folds_no_leakage`.
+  + Dùng chữ ký `LogisticRegression(solver="lbfgs", max_iter=1000,
+    class_weight="balanced", random_state=seed)` tương thích `sklearn 1.9.1`.
+  + Chạy `GridSearchCV` cho `svm_rbf` với `probability=False`, sau đó refit duy
+    nhất mô hình thắng (`C=5.0, gamma=0.005, pca__n_components=180`) trên
+    `train+aug` với `probability=True`.
+- Bằng chứng xác minh:
+  + `tests/test_models.py` (6 passed).
+  + `results/cv_gridsearch_results.json` và `results/model_comparison.json`:
+    `svm_rbf` đạt CV Macro F1 `0.8900`, Val Macro F1 `0.9283`, Test Accuracy
+    `0.9263`, Test Macro F1 `0.9019` (4.449 mẫu `test`).
+
+--------------------------------------------------------------------------------
+BUG-006 | Phân mảnh hàm nhiều chữ cái (`\sin`, `\cos`, `\lim`) ở bước phân đoạn
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-05
+- Giai đoạn     : Phase 3 (Inference Calibration on `val`)
+- File liên quan: src/models/predict.py
+- Hiện tượng & Nguyên nhân:
+  Khi viết tách nét các hàm như `\sin`, `\cos`, `\lim`, trích xuất thành phần liên
+  thông tách từng chữ cái thành các vùng riêng biệt, khiến bộ phân loại nhận thành
+  ký tự đơn lẻ (ví dụ `c`, `o`, `s` hoặc `(`, `0`, `5`).
+- Cách khắc phục:
+  + Bổ sung `_can_merge_horizontally`, `_merge_region_mask` và
+    `_apply_multiletter_merge` trong `SymbolPredictor`, chỉ gộp cửa sổ 2–3 vùng
+    kề nhau có căn lề ngang phù hợp khi xác suất hàm `\sin/\cos/\lim` vượt ngưỡng
+    hiệu chuẩn trên `val` (`merge_min_confidence=0.60`), đồng thời bỏ qua nếu cụm
+    nằm trong nhóm toán tử/dấu ngoặc hoặc các mảnh riêng lẻ đã có độ tin cậy cao
+    (`mean_frag_conf >= 0.88`).
+- Bằng chứng xác minh:
+  + Kết quả hiệu chuẩn trên `val` ghi nhận tại thông điệp kiểm chứng Wave 2 (#25):
+    số lần nhận đúng `\sin/\cos/\lim` tăng từ `4/24` lên `8/24` với `0/25` ghép
+    nhầm trên biểu thức không chứa hàm.
+
+--------------------------------------------------------------------------------
+BUG-007 | Xử lý ma trận LaTeX an toàn (không `eval`), guard Risch & tách trạng thái SymPy
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-05
+- Giai đoạn     : Phase 4 (Symbolic Engine)
+- File liên quan: src/symbolic/sympy_engine.py
+- Hiện tượng & Nguyên nhân:
+  + `sympy.parsing.latex.parse_latex` (backend `antlr4`) không tự chuyển đổi các
+    môi trường `\begin{bmatrix|pmatrix|vmatrix|Bmatrix}...\end{bmatrix}` sang
+    `sympy.Matrix`; việc tính tích phân ký hiệu (`sympy.integrate`) trên biểu thức
+    quá phức tạp có thể treo lâu; và việc gộp lỗi cú pháp LaTeX, lỗi parse SymPy
+    với lỗi tính toán dễ làm sai lệch đánh giá pipeline.
+- Cách khắc phục:
+  + Bổ sung `_MATRIX_RE`, `_split_matrix_body` và `_analyze_matrix` để parse từng
+    ô ma trận bằng `parse_latex` mà tuyệt đối không dùng `eval()` hay `exec()`.
+  + Đặt ngưỡng `working.count_ops() <= 35` và `len(str(working)) <= 160` trước
+    khi gọi `sympy.integrate`.
+  + Tách rõ các trường trạng thái trong `SymPyResult`: `latex_valid` /
+    `latex_parse_ok`, `parse_success` / `expr_conversion_ok`,
+    `computation_supported`, `computation_success`, `simplification_status`,
+    `differentiation_status`, `integration_status`, `solving_status`,
+    `error_stage`, `error_message`.
+- Bằng chứng xác minh:
+  + `tests/test_structure_latex_sympy.py` (17 passed) và
+    `results/level2_oracle_structure_eval.json` (`latex_valid_rate = 1.0`,
+    `sympy_parse_rate = 0.9942`, `sympy_computation_success_rate = 0.9064`).
+
+--------------------------------------------------------------------------------
+BUG-008 | Các lỗi tồn đọng đã phân tích trong đánh giá End-to-End (CROHME `test`)
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-05
+- Giai đoạn     : Phase 5 (Error Analysis trên 171 biểu thức `test` hợp lệ)
+- File liên quan: results/error_analysis_report.md,
+                  results/level3_end_to_end_eval.json,
+                  results/figures/e2e_error_analysis.png
+- Hiện tượng & Nguyên nhân (106/171 biểu thức chưa khớp LaTeX chuẩn hóa ở Path 3):
+  1. `segmentation_or_grouping_mismatch` (48/106 = 45.3%): nét đứt gãy vượt
+     ngưỡng `broken_stroke`, hoặc mất/lệch dấu chấm chữ `i` (grouping `i` đạt
+     `69.39%` trên 487 mẫu test và `53.85%` trên 171 mẫu hợp lệ).
+  2. `symbol_classification_error` (35/106 = 33.0%): nhầm lẫn ở ảnh 32x32 giữa
+     nét thẳng mảnh (`1`/`(`/`|` nhầm 12 lần), `z`/`2` (8 lần), `x`/`\times`
+     (8 lần trong E2E; 24 lần trên 4.449 mẫu isolated test).
+  3. `touching_segmentation_failure` (15/106 = 14.2%): gán nhãn thành phần liên
+     thông 8-connected gộp các ký hiệu chạm nét (`n_touching > 0` đạt `0/16`
+     ExpRate so với `65/155 = 41.94%` ở nhóm không chạm nét).
+  4. `spatial_or_normalization_mismatch` (8/106 = 7.5%): ký tự có nét xuống
+     (`y`, `f`, `i`) hoặc nét lên (`d`) gây gắn nhầm chỉ số dưới (`sub`: Oracle
+     `8/18 = 44.44%`), cùng các chuỗi GT có tab/thiếu dấu cách trong
+     `expressions.csv` (`\siny_0`, `y\rightarrowy+2\pi`).
+  5. Ngoài ra SymPy trả về `unsupported` / `failed` hợp lệ đối với hàm chưa định
+     nghĩa `f(x)`, đẳng thức chuỗi `a = b = c` hoặc đẳng thức boolean.
+- Trạng thái:
+  Đã định lượng, trích xuất ví dụ hình ảnh và ghi nhận thành 4 hướng cải tiến
+  ưu tiên trong `results/error_analysis_report.md` (tách chạm nét theo thung lũng
+  chiếu đứng, thêm đặc trưng ngữ cảnh cho `1`/`(`/ `|`, tinh chỉnh ngưỡng nét
+  xuống cho subscript, mở rộng cửa sổ dấu chấm chữ `i` và ghép `\sin/\cos/\lim`).
+
+--------------------------------------------------------------------------------
+BUG-009 | Dọn sạch `requirements.txt` khỏi editable local path & gói không liên quan
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-23
+- Giai đoạn     : Wave 4 (GitHub Packaging)
+- File liên quan: requirements.txt, pyproject.toml
+- Hiện tượng & Nguyên nhân:
+  Tệp `requirements.txt` ban đầu được xuất trực tiếp từ môi trường cục bộ nên
+  chứa dòng `-e c:\users\admin\.gemini\antigravity\scratch\social-robot-navigation`,
+  dòng comment `#`, và các thư viện không phục vụ dự án (`pygame`, `uvicorn`,
+  `starlette`, `python-multipart`, ...). Điều này làm `pip install -r
+  requirements.txt` thất bại trên GitHub Actions hoặc máy người dùng khác.
+- Cách khắc phục:
+  Loại bỏ toàn bộ editable install ngoài dự án, xóa hết `#` comment và các gói
+  dư thừa; giữ lại đúng 16 thư viện cốt lõi đã kiểm chứng với phiên bản ghim
+  từ `.venv`, đồng thời đồng bộ vào `pyproject.toml`.
+- Bằng chứng xác minh:
+  + Kiểm tra import trực tiếp cả 16 thư viện trong `.venv` thành công.
+  + `tomllib` xác nhận `pyproject.toml` hợp lệ và có 0 ký tự `#` trong cả
+    `requirements.txt` lẫn `pyproject.toml`.
+
+--------------------------------------------------------------------------------
+BUG-010 | Loại bỏ đường dẫn Windows tuyệt đối khỏi tài liệu Markdown
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : 2026-12-23
+- Giai đoạn     : Wave 4 (GitHub Portability)
+- File liên quan: README.md, PROJECT_STATUS.md, results/error_analysis_report.md
+- Hiện tượng & Nguyên nhân:
+  Các tệp Markdown trước đó chứa đường dẫn tuyệt đối cục bộ dạng
+  `file:///d:/VISUAL%20CODE/ML/MIP/...` và `d:\VISUAL CODE\ML\MIP\.venv\...`,
+  khiến liên kết hình ảnh, báo cáo và lệnh chạy bị gãy trên GitHub và máy khác.
+- Cách khắc phục:
+  Thay toàn bộ đường dẫn cục bộ bằng liên kết tương đối trong repo (ví dụ
+  `[app/streamlit_app.py](app/streamlit_app.py)`, `[docs/CODE_EXPLANATION.txt](docs/CODE_EXPLANATION.txt)`)
+  và lệnh CLI di động (`python -m ...`, `streamlit run app/streamlit_app.py`).
+- Bằng chứng xác minh:
+  + Kiểm tra regex xác nhận 0 chuỗi `VISUAL CODE`, `C:\Users`, `file:///d:` còn
+    tồn tại trong các tệp Markdown và cấu hình đóng gói.
+  + Ghi chú thêm về Wave 4 (#43): quá trình tách 233 `#` comment và 201 docstring
+    khỏi 34 file `.py` (`src/`, `app/`, `tests/`) không làm phát sinh lỗi cú pháp
+    hay lỗi runtime nào (58/58 pytest passed).
+
+================================================================================
+MẪU GHI NHẬN CHO CÁC LỖI TƯƠNG LAI (REUSABLE BUGFIX TEMPLATE)
+================================================================================
+--------------------------------------------------------------------------------
+BUG-XXX | <Tiêu đề ngắn gọn mô tả lỗi và vùng ảnh hưởng>
+--------------------------------------------------------------------------------
+- Ngày ghi nhận : YYYY-MM-DD
+- Giai đoạn     : <Phase / Module>
+- File liên quan: <danh sách đường dẫn tương đối trong repo>
+- Hiện tượng & Nguyên nhân:
+  <Mô tả triệu chứng quan sát được, thông báo lỗi thực tế và nguyên nhân gốc rễ.>
+- Cách khắc phục:
+  <Mô tả chính xác thay đổi đã thực hiện trong mã nguồn hoặc cấu hình.>
+- Bằng chứng xác minh:
+  <Tên lệnh test / evaluation đã chạy sau khi sửa và kết quả quan sát được.>
